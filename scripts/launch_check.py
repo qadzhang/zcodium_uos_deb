@@ -353,6 +353,41 @@ def click_until_main_window(display: str, click: tuple, timeout: int, window_cla
     return identifier
 
 
+def wait_migration_done(display: str, home: Path, click: tuple, timeout: int = 1200) -> str:
+    """迁移场景专用：点“迁移旧数据”，一直等到复制完成、暂存目录消失为止，返回此时的窗口标识。
+
+    ┌─ What : 分两段。复制开始前，每 8 秒点一次按钮，直到出现 ~/.zcodium.migrating-* 暂存目录（旧目录扫描完之前
+    │         按钮不接受点击）；复制开始后不再点击，每 5 秒看一次暂存目录还在不在。
+    │ Why  : 迁移是把整个旧目录复制到暂存目录、完成后改名成 ~/.zcodium。两万多个文件在 strace 下复制要几分钟，
+    │         快慢取决于机器。固定等 300 秒会在复制进行到一半时就结束这一轮——暂存目录还没改名、窗口还停在迁移中，
+    │         被误报成“迁移没有执行”（2026-12-20 出过）。暂存目录消失才说明复制完成、已经改名（完整性检查不过时
+    │         改名成备份目录）。窗口先变成主界面的宽度也算结束。
+    │ Who  : run_scenario（migrate 场景）。
+    │ How  : 伪代码：
+    │         1. 在 timeout 之内循环：
+    │              窗口宽度已达标 → 返回
+    │              暂存目录不存在 → 点一次按钮，等 8 秒
+    │              暂存目录存在 → 记下其中已有的条目数，等 5 秒
+    │         2. 超时 → 返回当时的窗口标识
+    """
+    deadline = time.time() + timeout
+    identifier = ""
+    copying = False
+    while time.time() < deadline:
+        identifier = window_id(display)
+        if identifier and window_width(display, identifier) >= MAIN_WINDOW_MIN_WIDTH:
+            return identifier
+        if not list(home.glob(".zcodium.migrating-*")):
+            click_in_window(display, identifier, click[2], click[3])
+            time.sleep(8)
+            continue
+        if not copying:
+            copying = True
+            log("  迁移：复制进行中（暂存目录已出现），等它完成")
+        time.sleep(5)
+    return identifier
+
+
 def prepare_package(target: Path, work: Path) -> tuple:
     """把包解压成普通目录，返回 (启动命令, 启动时要额外给的环境变量)。
 
@@ -515,8 +550,11 @@ def run_scenario(name: str, command: list, extra_env: dict, home: Path, work: Pa
         time.sleep(8)
         record["shots"].append(screenshot(display, work, tag, "1-first"))
         sequence = clicks or CLICKS.get(name, DEFAULT_CLICKS)
-        # 第一处点击（全新开始 / 迁移旧数据）要等到窗口变成主界面的宽度才算数
-        identifier = click_until_main_window(display, sequence[0], 300 if name == "migrate" else 200, window_class)
+        # 第一处点击（全新开始 / 迁移旧数据）要等到窗口变成主界面的宽度才算数；迁移场景另外要等复制完成
+        if name == "migrate":
+            identifier = wait_migration_done(display, home, sequence[0])
+        else:
+            identifier = click_until_main_window(display, sequence[0], 200, window_class)
         record["reached_main_window"] = bool(identifier) and window_width(display, identifier) >= MAIN_WINDOW_MIN_WIDTH
         time.sleep(sequence[0][4])
         record["shots"].append(screenshot(display, work, tag, sequence[0][0]))
@@ -847,10 +885,18 @@ def report(record: dict, analysis: dict, home: Path, launch: dict, findings: lis
     if name != "migrate" and installed.is_file() and OFFICIAL_MCP_CANARY in installed.read_text(encoding="utf-8", errors="replace"):
         findings.append("场景 %s：官方配置里的诱饵 MCP 服务器出现在 ZCodium 自己的配置里——未经确认就导入了官方配置" % name)
     if name == "migrate":
+        # 迁移是否真的执行，看两处证据：跟踪里写进暂存目录的路径数（复制发生过），以及结束时 ~/.zcodium 下的条目数
+        # （复制已完成并改名）。只看后者不够：脚本结束时复制可能还在进行。
+        staged = sum(1 for path in analysis["zcodium"]["write"] if "/.zcodium.migrating-" in path)
         copied = sum(1 for _ in (home / ".zcodium").rglob("*")) if (home / ".zcodium").is_dir() else 0
-        log("  迁移：~/.zcodium 下现有 %d 个条目（旧目录的诱饵被复制过来，说明迁移路径确实走到了）" % copied)
-        if copied < 100:
-            findings.append("场景 migrate：迁移没有真正执行（~/.zcodium 下只有 %d 个条目），这条路径没被监控到" % copied)
+        staging = sorted(path.name for path in home.glob(".zcodium.migrating-*"))
+        backups = sorted(path.name for path in home.glob(".zcodium.*-*") if not path.name.startswith(".zcodium.migrating-"))
+        log("  迁移：写进暂存目录 %d 个不同路径；结束时 ~/.zcodium 下 %d 个条目%s%s" % (
+            staged, copied, ("；仍在复制中的暂存目录 %s" % staging[0]) if staging else "",
+            ("；完整性检查未通过后留下的备份 %s" % backups[0]) if backups else ""))
+        if staged < 100 and copied < 100:
+            findings.append("场景 migrate：迁移没有真正执行（暂存目录 %d 个路径，~/.zcodium 下 %d 个条目），这条路径没被监控到" % (
+                staged, copied))
     names = analysis["env_names"]
     inherited = set(launch)
     introduced = sorted(item for item in names if item.startswith("ZCODE_") and item not in inherited)
