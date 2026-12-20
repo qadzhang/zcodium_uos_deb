@@ -1,0 +1,558 @@
+diff --git a/docs/desktop/finder-open-folder-deep-link.md b/docs/desktop/finder-open-folder-deep-link.md
+index c24a9520..6ff4b80a 100644
+--- a/docs/desktop/finder-open-folder-deep-link.md
++++ b/docs/desktop/finder-open-folder-deep-link.md
+@@ -10,14 +10,14 @@
+ - Finder 服务展示名跟随 ZCode 应用语言：`zh-CN` 显示为「在ZCode中打开」，`en-US` 显示为 `Open in ZCode`。
+ - 只支持单个文件夹。多选时系统服务脚本应只传第一个目录。
+ - 只支持本地绝对目录路径，不支持远程 workspace、手机 `/remote`、文件管理器空白处当前目录。
+-- macOS 侧接受 `zcode://workspace/open?path=<encoded-absolute-directory>`。
++- macOS 侧接受 `zcodium://workspace/open?path=<encoded-absolute-directory>`。
+ - Windows 侧接受 `--open-workspace <absolute-directory>` 或 `--open-workspace=<absolute-directory>`。
+ 
+ ## macOS 数据流
+ 
+ 1. ZCode Desktop 在 macOS 启动和应用语言切换时安装或更新 `~/Library/Services/Open in ZCode.workflow`；workflow 文件名保持稳定，避免升级后残留多个 Finder 服务，服务菜单展示名写入当前应用语言。
+ 2. Finder Quick Action / Service 接收单个文件夹路径。
+-3. 服务脚本对绝对路径做 `encodeURIComponent`，调用 `/usr/bin/open "zcode://workspace/open?path=..."`。
++3. 服务脚本对绝对路径做 `encodeURIComponent`，调用 `/usr/bin/open "zcodium://workspace/open?path=..."`。
+ 4. Electron main 进程解析 deep link，校验 scheme、host、path、目录存在性。
+ 5. main 进程把目录路径通过 `OpenWorkspacePath` IPC 发给 renderer；冷启动时先缓存，等 renderer ready 后投递。
+ 6. renderer 复用 `handleSelectProject(path)`，保持已有 tab 去重、跨窗口激活、recentProjects 更新逻辑。
+@@ -34,7 +34,7 @@
+ 6. main 进程复用本地目录校验与 `OpenWorkspacePath` IPC；冷启动时先缓存，等 renderer ready 后投递。
+ 7. renderer 复用 `handleSelectProject(path)`，保持已有 tab 去重、跨窗口激活、recentProjects 更新逻辑。
+ 
+-Windows 不使用 `zcode://workspace/open` 作为 Explorer 菜单命令，原因是注册表命令可以直接把 `%1` 作为 argv 传入，避免路径里的空格、`&`、`#`、`%` 进入 URL 编码/解码链路。注册表写入 HKCU，不需要管理员权限；暂不实现 Windows 11 顶层现代菜单 COM 扩展，菜单项在系统默认的传统 shell 菜单中展示。
++Windows 不使用 `zcodium://workspace/open` 作为 Explorer 菜单命令，原因是注册表命令可以直接把 `%1` 作为 argv 传入，避免路径里的空格、`&`、`#`、`%` 进入 URL 编码/解码链路。注册表写入 HKCU，不需要管理员权限；暂不实现 Windows 11 顶层现代菜单 COM 扩展，菜单项在系统默认的传统 shell 菜单中展示。
+ 
+ ## 边界
+ 
+@@ -63,6 +63,6 @@ done
+ 
+ if [ -n "$first" ]; then
+   encoded=$(/usr/bin/osascript -l JavaScript -e 'function run(argv) { return encodeURIComponent(argv[0]); }' "$first")
+-  /usr/bin/open "zcode://workspace/open?path=${encoded}"
++  /usr/bin/open "zcodium://workspace/open?path=${encoded}"
+ fi
+ ```
+diff --git a/docs/desktop/linux-appimage-deep-link.md b/docs/desktop/linux-appimage-deep-link.md
+index 4443a226..31b568a9 100644
+--- a/docs/desktop/linux-appimage-deep-link.md
++++ b/docs/desktop/linux-appimage-deep-link.md
+@@ -2,7 +2,7 @@
+ 
+ ## 背景
+ 
+-Linux `.deb` / `.rpm` 安装包会通过系统级 desktop entry 注册 `zcode://` 协议，登录回调可以稳定回到已安装应用。AppImage 直跑没有固定安装入口，ZCode 会在启动时写入用户级 `~/.local/share/applications/zcode.desktop`，让浏览器登录后的 `zcode://...` 能交给当前 AppImage（前提是系统中不存在系统级同 ID 条目，见下文"与系统安装共存"）。
++Linux `.deb` / `.rpm` 安装包会通过系统级 desktop entry 注册 `zcodium://` 协议，登录回调可以稳定回到已安装应用。AppImage 直跑没有固定安装入口，ZCode 会在启动时写入用户级 `~/.local/share/applications/zcode.desktop`，让浏览器登录后的 `zcodium://...` 能交给当前 AppImage（前提是系统中不存在系统级同 ID 条目，见下文"与系统安装共存"）。
+ 
+ 用户在 Ubuntu 24.04 + NVIDIA 环境中发现：手动启动 AppImage 时带了 `--no-sandbox`、`--disable-gpu`、`--use-gl=swiftshader` 等参数，窗口和登录页都能打开；但浏览器回调触发 `.desktop Exec` 后，系统按裸 AppImage 路径二次启动，缺少这些参数，进程在 Electron sandbox/GPU 初始化阶段崩溃，导致应用一直停留在“等待浏览器回调”。
+ 
+@@ -25,7 +25,7 @@ Linux `.deb` / `.rpm` 安装包会通过系统级 desktop entry 注册 `zcode://
+ 
+ ## 与系统安装（rpm/deb）共存
+ 
+-用户级 desktop entry 在 XDG 解析中永远优先于系统级同 ID 条目（`~/.local/share/applications` 先于 `/usr/share/applications`）。历史上旧 AppImage 写入的用户级 `zcode.desktop` 会在用户迁移到 rpm/deb 后持续遮蔽 `/usr/share/applications/zcode.desktop`，导致快捷方式和 `zcode://` 回调仍指向旧 AppImage（文件还在时）或直接失效（文件被删后）。为此注册逻辑按以下优先级工作：
++用户级 desktop entry 在 XDG 解析中永远优先于系统级同 ID 条目（`~/.local/share/applications` 先于 `/usr/share/applications`）。历史上旧 AppImage 写入的用户级 `zcode.desktop` 会在用户迁移到 rpm/deb 后持续遮蔽 `/usr/share/applications/zcode.desktop`，导致快捷方式和 `zcodium://` 回调仍指向旧 AppImage（文件还在时）或直接失效（文件被删后）。为此注册逻辑按以下优先级工作：
+ 
+ 1. 启动时按 `XDG_DATA_DIRS`（默认 `/usr/local/share:/usr/share`）探测系统级 `zcode.desktop`，**必须是普通文件**才视为有效系统条目。
+ 2. **存在系统级条目时**：AppImage 运行不再写入用户级同名条目和用户级图标，避免再度遮蔽系统安装；rpm/deb 等系统安装形态运行时会清理本应用写入的遗留用户级条目。归属识别依赖 `Comment=ZCode Desktop App` 标记行——只有带该标记的条目会被删除，用户手写的自定义 `zcode.desktop`（无标记、读取失败或无法确认归属）一律保留不清理。
+diff --git a/docs/desktop/linux-pacman-package.md b/docs/desktop/linux-pacman-package.md
+index 2ad3f56d..b2561be1 100644
+--- a/docs/desktop/linux-pacman-package.md
++++ b/docs/desktop/linux-pacman-package.md
+@@ -54,4 +54,4 @@ ZCT-2100231841920471040：3.12.1 在 Ubuntu deb 安装形态下载 3.12.2 时，
+ 
+ - 产物收集、共享目录清理、OSS glob、发布校验必须识别复合后缀 `.pkg.tar.zst`。
+ - 不得把源码、source map、密钥或 CI 凭据加入包；沿用现有 app.asar 裁剪策略。
+-- 需要验证 pacman 包的架构、依赖、桌面 entry、`zcode://` 协议注册，以及与 deb/rpm 共存时的 package identity。
++- 需要验证 pacman 包的架构、依赖、桌面 entry、`zcodium://` 协议注册，以及与 deb/rpm 共存时的 package identity。
+diff --git a/docs/linux-appimage-desktop-icon-integration.md b/docs/linux-appimage-desktop-icon-integration.md
+index adac025b..ec947e4f 100644
+--- a/docs/linux-appimage-desktop-icon-integration.md
++++ b/docs/linux-appimage-desktop-icon-integration.md
+@@ -7,7 +7,7 @@ Linux AppImage 直跑不会像 deb 安装包一样稳定写入系统级 `.deskto
+ ## 目标
+ 
+ - 仅增强 Linux AppImage 直跑体验，不影响 deb、Windows、macOS、本地开发和远控链路。
+-- 启动时刷新用户级 `zcode.desktop`，让 `zcode://` 协议回调继续指向当前 AppImage 路径——仅在 `XDG_DATA_DIRS`（默认 `/usr/local/share:/usr/share`）中不存在系统级 `zcode.desktop` 普通文件时才写用户级；存在系统级条目（已装 rpm/deb）时跳过用户级写入与图标安装，避免遮蔽系统安装，系统安装形态还会清理带 `Comment=ZCode Desktop App` 标记的遗留用户级条目（详见 `docs/desktop/linux-appimage-deep-link.md`）。
++- 启动时刷新用户级 `zcode.desktop`，让 `zcodium://` 协议回调继续指向当前 AppImage 路径——仅在 `XDG_DATA_DIRS`（默认 `/usr/local/share:/usr/share`）中不存在系统级 `zcode.desktop` 普通文件时才写用户级；存在系统级条目（已装 rpm/deb）时跳过用户级写入与图标安装，避免遮蔽系统安装，系统安装形态还会清理带 `Comment=ZCode Desktop App` 标记的遗留用户级条目（详见 `docs/desktop/linux-appimage-deep-link.md`）。
+ - 启动时把包内 512x512 PNG 安装到用户级 hicolor 图标主题，提升 `Icon=zcode` 被任务栏/Dock 命中的概率。
+ 
+ ## 实现
+diff --git a/docs/mobile-remote-control-android.md b/docs/mobile-remote-control-android.md
+index ff016cfd..e8606dde 100644
+--- a/docs/mobile-remote-control-android.md
++++ b/docs/mobile-remote-control-android.md
+@@ -7,7 +7,7 @@ RPC 协议，而是用原生入口承载现有 `/remote` 手机 Web 远控页面
+ 
+ - 粘贴或分享 `https://zcode.z.ai/remote?...` 链接。
+ - 扫描桌面端生成的远控二维码。
+-- 通过 `zcode://remote?...` deep link 打开。
++- 通过 `zcodium://remote?...` deep link 打开。
+ - 首页会保存最近 5 条成功打开过的远控链接，App 重启后可以直接点开。列表只展示设备名、host
+   和时间；实际完整链接保存在 App 私有 `SharedPreferences` 中。
+ 
+diff --git a/docs/oauth/app-marketing-attribution.md b/docs/oauth/app-marketing-attribution.md
+index a57815b4..ab6f4e16 100644
+--- a/docs/oauth/app-marketing-attribution.md
++++ b/docs/oauth/app-marketing-attribution.md
+@@ -8,7 +8,7 @@ ZCode Desktop 从统一 OAuth 回调接收官网营销归因，并在所有发
+ 
+ ## 回调协议
+ 
+-统一回调 `zcode://oauth/callback` 支持：
++统一回调 `zcodium://oauth/callback` 支持：
+ 
+ - `channel_id`
+ - `utm_source`
+diff --git a/docs/oauth/desktop-oauth-polling.md b/docs/oauth/desktop-oauth-polling.md
+index c2cd55ec..36d8ea45 100644
+--- a/docs/oauth/desktop-oauth-polling.md
++++ b/docs/oauth/desktop-oauth-polling.md
+@@ -2,12 +2,12 @@
+ 
+ ## 目标
+ 
+-Z.AI 与 BigModel Desktop 登录不再把 `zcode://oauth/callback` 作为唯一完成路径。App 使用 ZCode
++Z.AI 与 BigModel Desktop 登录不再把 `zcodium://oauth/callback` 作为唯一完成路径。App 使用 ZCode
+ 后端已有的短期 OAuth flow，在浏览器完成授权后轮询 flow 状态；deep link 仍保留为兼容路径。
+ 轮询接口的 `provider` 使用 `zai` 或 `bigmodel`，两者共享 flow 生命周期，但 `ready` 凭据字段按 provider 区分。
+ BigModel 创建 flow 后，App 把授权地址中的回调改为官网旧中转页
+ `https://zcode.z.ai/app/oauth/login`（测试环境使用对应测试站点），中转页继续把 `authCode/state`
+-透传到 `zcode://oauth/callback`；Host 中的 polling flow 同时保留。
++透传到 `zcodium://oauth/callback`；Host 中的 polling flow 同时保留。
+ 
+ ## 时序
+ 
+@@ -32,7 +32,7 @@ BigModel 双路径：
+ BigModel Browser
+     | authCode/state
+     v
+-ZCode Website /app/oauth/login -----> zcode://oauth/callback -----> Desktop deep link
++ZCode Website /app/oauth/login -----> zcodium://oauth/callback -----> Desktop deep link
+                                                                     |
+ Desktop Host ---------------- GET /oauth/cli/poll/:id --------------+
+ ```
+@@ -62,7 +62,7 @@ App                  init A                  init B                  Host pendin
+   `poll_interval_sec`；异常服务端响应直接终止，不打开外部地址。
+ - Root 常驻层查询 Host 中的 pending flow；没有 pending flow 时不得产生网络请求。
+ - 只有 `zai`、`bigmodel` 使用 polling；扩展 provider 仍走原 deep link 流程，不启动 Root 空轮询。
+-- BigModel 的浏览器回调使用官网 `/app/oauth/login?redirect=zcode://oauth/callback`，不得直接展示
++- BigModel 的浏览器回调使用官网 `/app/oauth/login?redirect=zcodium://oauth/callback`，不得直接展示
+   `/oauth/cli/callback/bigmodel` 的成功或失败页面；修改回调地址不取消 Host polling。
+ - `pending` 按服务端间隔继续查询；`ready` 原子落盘一次并结束；`failed`、过期、取消或
+   业务错误结束当前 flow。
+diff --git a/docs/oauth/oauth-multi-provider-final-plan.md b/docs/oauth/oauth-multi-provider-final-plan.md
+index 95f3feb1..c89b37e0 100644
+--- a/docs/oauth/oauth-multi-provider-final-plan.md
++++ b/docs/oauth/oauth-multi-provider-final-plan.md
+@@ -1,6 +1,6 @@
+ # OAuth 多提供方最终改造方案（Final）
+ 
+-文档状态：已按 2026-07-16 OAuth callback 收敛决策更新。当前 Desktop OAuth 只支持统一回调 `zcode://oauth/callback`，不再支持 provider-specific callback host。
++文档状态：已按 2026-07-16 OAuth callback 收敛决策更新。当前 Desktop OAuth 只支持统一回调 `zcodium://oauth/callback`，不再支持 provider-specific callback host。
+ 
+ 关联文档：
+ 
+@@ -21,7 +21,7 @@
+ ## 2. 现状问题（基于当前代码）
+ 
+ 1. OAuth 配置与实现强绑定 BigModel 协议细节：`authCode` 参数、`tokenByAuthCode` 交换契约、特定用户信息字段。
+-2. 历史 BigModel 单提供方阶段曾使用 provider-specific deep link；当前已收敛为统一 `zcode://oauth/callback`。
++2. 历史 BigModel 单提供方阶段曾使用 provider-specific deep link；当前已收敛为统一 `zcodium://oauth/callback`。
+ 3. `IOAuthService` 无 provider 维度，调用方无法表达“我要发起哪个提供方登录”。
+ 4. 凭据 key 未分 provider 命名空间，未来多提供方会互相覆盖 token 与用户信息。
+ 5. UI 文案与交互模型是“单按钮 BigModel 登录”，没有 provider 列表/策略扩展点。
+@@ -161,13 +161,13 @@ interface IOAuthService {
+ 
+ Desktop main deep link 路由统一为单一入口：
+ 
+-- 当前路径：`zcode://oauth/callback?...`
+-- 已移除旧路径：`zcode://bigmodel-auth/callback?...`
+-- 已移除旧路径：`zcode://zai-auth/callback?...`
++- 当前路径：`zcodium://oauth/callback?...`
++- 已移除旧路径：`zcodium://bigmodel-auth/callback?...`
++- 已移除旧路径：`zcodium://zai-auth/callback?...`
+ 
+ 收敛策略：
+ 
+-1. 新客户端发起 OAuth 时，无论 provider，均使用 `zcode://oauth/callback` 作为 `redirect_uri`。
++1. 新客户端发起 OAuth 时，无论 provider，均使用 `zcodium://oauth/callback` 作为 `redirect_uri`。
+ 2. Desktop main 进程只识别 `oauth` host，provider 归属不从 callback host 推断。
+ 3. 回调路由仍以 `state` 为权威索引；renderer 侧 `OAuthService` 根据 pending state 找回发起登录的 provider。
+ 4. 不再提供 `ZAI_OAUTH_REDIRECT_URI` / `BIGMODEL_OAUTH_REDIRECT_URI` 及 legacy redirect URI 环境变量覆盖能力，避免发布环境重新产出旧 callback。
+diff --git a/docs/superpowers/plans/2026-03-31-bigmodel-oauth-login.md b/docs/superpowers/plans/2026-03-31-bigmodel-oauth-login.md
+index a47985c2..dcd3692d 100644
+--- a/docs/superpowers/plans/2026-03-31-bigmodel-oauth-login.md
++++ b/docs/superpowers/plans/2026-03-31-bigmodel-oauth-login.md
+@@ -143,7 +143,7 @@ export const BIGMODEL_OAUTH_CONFIG = {
+   userinfoUrl: "https://bigmodel.cn/api/oauth/userinfo",
+   /** 待确认：应用 ID */
+   appId: "zcode-bigmodel-app",
+-  redirectUri: "zcode://bigmodel-auth/callback",
++  redirectUri: "zcodium://bigmodel-auth/callback",
+ } as const;
+ ```
+ 
+@@ -273,7 +273,7 @@ export interface IOAuthService {
+ 
+   /**
+    * 处理 OAuth 回调：校验 state，用 code + code_verifier 换 token，存凭据
+-   * @param url - 完整的 deep link URL (zcode://bigmodel-auth/callback?code=xxx&state=xxx)
++   * @param url - 完整的 deep link URL (zcodium://bigmodel-auth/callback?code=xxx&state=xxx)
+    */
+   handleCallback(url: string): Promise<UserInfo>;
+ 
+@@ -809,7 +809,7 @@ git commit -m "feat(desktop): update preload bridge and globals.d.ts for OAuth;
+ // Custom Protocol 注册 + 单实例锁
+ // ============================================================================
+ 
+-// 注册 zcode:// 协议（必须在 ready 之前）
++// 注册 zcodium:// 协议（必须在 ready 之前）
+ app.setAsDefaultProtocolClient("zcode");
+ 
+ // macOS: deep link 通过 open-url 事件传递（必须在 ready 之前注册）
+@@ -826,7 +826,7 @@ if (!gotTheLock) {
+ 
+ // Windows/Linux: 第二个实例启动时，deep link 通过命令行参数传入
+ app.on("second-instance", (_event, argv) => {
+-  const url = argv.find((arg) => arg.startsWith("zcode://"));
++  const url = argv.find((arg) => arg.startsWith("zcodium://"));
+   if (url) handleDeepLink(url);
+ 
+   // 聚焦已有窗口
+@@ -854,7 +854,7 @@ const oauthStateToWindow = new Map<string, number>();
+ let pendingDeepLinkUrl: string | null = null;
+ 
+ function handleDeepLink(url: string) {
+-  if (!url.startsWith("zcode://bigmodel-auth/callback")) return;
++  if (!url.startsWith("zcodium://bigmodel-auth/callback")) return;
+ 
+   let state: string | null = null;
+   try {
+@@ -945,7 +945,7 @@ logger.info("[startup] 创建主窗口");
+ createWindow();
+ 
+ // Windows/Linux 冷启动：检查 process.argv 中的 deep link
+-const protocolUrl = process.argv.find((arg) => arg.startsWith("zcode://"));
++const protocolUrl = process.argv.find((arg) => arg.startsWith("zcodium://"));
+ if (protocolUrl) handleDeepLink(protocolUrl);
+ ```
+ 
+diff --git a/docs/superpowers/plans/2026-04-27-zai-backend-oauth-token.md b/docs/superpowers/plans/2026-04-27-zai-backend-oauth-token.md
+index c0a26e0a..75c18d46 100644
+--- a/docs/superpowers/plans/2026-04-27-zai-backend-oauth-token.md
++++ b/docs/superpowers/plans/2026-04-27-zai-backend-oauth-token.md
+@@ -75,7 +75,7 @@ fetchMock.mockResolvedValueOnce(
+   ),
+ );
+ const result = await service.handleCallback(
+-  `zcode://zai-auth/callback?code=zai-code-001&state=${state}`,
++  `zcodium://zai-auth/callback?code=zai-code-001&state=${state}`,
+ );
+ 
+ expect(fetchMock).toHaveBeenCalledTimes(1);
+@@ -142,7 +142,7 @@ it("fails zai backend token exchange when business code is not zero", async () =
+   );
+ 
+   await expect(
+-    service.handleCallback(`zcode://zai-auth/callback?code=bad-code&state=${state}`),
++    service.handleCallback(`zcodium://zai-auth/callback?code=bad-code&state=${state}`),
+   ).rejects.toThrow(/invalid oauth code/);
+ 
+   expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
+@@ -180,7 +180,7 @@ it("fails zai backend token exchange when response misses data token", async ()
+   );
+ 
+   await expect(
+-    service.handleCallback(`zcode://zai-auth/callback?code=zai-code-001&state=${state}`),
++    service.handleCallback(`zcodium://zai-auth/callback?code=zai-code-001&state=${state}`),
+   ).rejects.toThrow(/data.token/);
+ 
+   expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
+@@ -273,8 +273,8 @@ export const ZAI_OAUTH_PROVIDER_CONFIG: Omit<OAuthProviderRuntimeConfig, "appSec
+   tokenUrl: "https://zcode.z.ai/api/v1/oauth/token",
+   userinfoUrl: "https://chat.z.ai/api/oauth/userinfo",
+   appId: "client_P8X5CMWmlaRO9gyO-KSqtg",
+-  redirectUri: "zcode://zai-auth/callback",
+-  legacyRedirectUri: "zcode://oauth/callback",
++  redirectUri: "zcodium://zai-auth/callback",
++  legacyRedirectUri: "zcodium://oauth/callback",
+ };
+ ```
+ 
+@@ -437,7 +437,7 @@ Before the current `## 4. 验证结果`, add:
+ ```md
+ ## 4. ZAI 后端 JWT 登录链路（增量）
+ 
+-ZAI OAuth 登录不再由桌面端直接请求三方 ZAI token 接口。桌面端只负责打开授权页、接收 `zcode://zai-auth/callback` deep link，并把 `code`、`redirect_uri`、`state` 传给后端 `https://zcode.z.ai/api/v1/oauth/token`。
++ZAI OAuth 登录不再由桌面端直接请求三方 ZAI token 接口。桌面端只负责打开授权页、接收 `zcodium://zai-auth/callback` deep link，并把 `code`、`redirect_uri`、`state` 传给后端 `https://zcode.z.ai/api/v1/oauth/token`。
+ 
+ 后端完成 z.ai token 交换、userinfo 拉取、用户创建与 JWT 签发。客户端把响应中的 `data.token` 保存为 `oauth:zai:access_token`，把 `data.user` 映射为 `oauth:zai:user_info`，并把 `oauth:active_provider` 设置为 `zai`。
+ ```
+diff --git a/docs/superpowers/specs/2026-04-27-zai-backend-oauth-token-design.md b/docs/superpowers/specs/2026-04-27-zai-backend-oauth-token-design.md
+index 09e6e6f8..d1cd558c 100644
+--- a/docs/superpowers/specs/2026-04-27-zai-backend-oauth-token-design.md
++++ b/docs/superpowers/specs/2026-04-27-zai-backend-oauth-token-design.md
+@@ -19,11 +19,11 @@
+ 2. `ZaiProviderAdapter.buildAuthorizeUrl` 生成授权 URL：
+    - `https://chat.z.ai/api/oauth/authorize`
+    - `client_id=client_P8X5CMWmlaRO9gyO-KSqtg`
+-   - `redirect_uri=zcode://zai-auth/callback`
++   - `redirect_uri=zcodium://zai-auth/callback`
+    - `state=<random-state>`
+ 3. 桌面端通过平台层打开浏览器。
+ 4. 用户授权后，系统 deep link 回到：
+-   - `zcode://zai-auth/callback?code=<code>&state=<state>`
++   - `zcodium://zai-auth/callback?code=<code>&state=<state>`
+ 5. `OAuthService.handleCallback` 校验 pending state 后调用 ZAI adapter。
+ 6. ZAI adapter 调用后端：
+ 
+@@ -33,7 +33,7 @@ Content-Type: application/json
+ 
+ {
+   "code": "<code>",
+-  "redirect_uri": "zcode://zai-auth/callback",
++  "redirect_uri": "zcodium://zai-auth/callback",
+   "state": "<state>"
+ }
+ ```
+@@ -70,8 +70,8 @@ ZAI provider 配置：
+ - `tokenUrl`: `https://zcode.z.ai/api/v1/oauth/token`
+ - `userinfoUrl`: 保留配置字段但本次登录成功路径不再调用
+ - `appId`: 使用 `client_P8X5CMWmlaRO9gyO-KSqtg`
+-- `redirectUri`: `zcode://zai-auth/callback`
+-- `legacyRedirectUri`: 继续保留 `zcode://oauth/callback` 兼容旧 deep link 解析能力
++- `redirectUri`: `zcodium://zai-auth/callback`
++- `legacyRedirectUri`: 继续保留 `zcodium://oauth/callback` 兼容旧 deep link 解析能力
+ 
+ Token 映射：
+ 
+diff --git a/docs/superpowers/specs/2026-04-28-web-remote-login-design.md b/docs/superpowers/specs/2026-04-28-web-remote-login-design.md
+index d237c8ff..a191d68e 100644
+--- a/docs/superpowers/specs/2026-04-28-web-remote-login-design.md
++++ b/docs/superpowers/specs/2026-04-28-web-remote-login-design.md
+@@ -15,7 +15,7 @@
+ | 约束项       | 说明                                                                                                                                                                               |
+ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+ | 部署域名     | `https://zcode.z.ai`（已在 ZAI OAuth 白名单内）                                                                                                                                    |
+-| OAuth 提供方 | ZAI（`chat.z.ai/auth`），**不走桌面端 deep-link `zcode://`**                                                                                                                       |
++| OAuth 提供方 | ZAI（`chat.z.ai/auth`），**不走桌面端 deep-link `zcodium://`**                                                                                                                       |
+ | Token 存储   | Web 的 `localStorage`，核心 key 与桌面端保持一致：`zcodejwttoken`、`oauth:zai:access_token`、`oauth:zai:user_info`、`oauth:active_provider`                                        |
+ | 生产态同域   | 远控页面部署在 `zcode.z.ai` 下，调用 `zcode.z.ai/api/v1/oauth/token` 同源，无 CORS 问题                                                                                            |
+ | 开发态       | 通过环境变量注入本地 origin，ZAI 回调先回到生产域名再转发回局域网 IP；本地 token 交换必须走 Vite proxy 或后端 CORS 白名单，不能假设本地 Vite origin 天然拥有 `/api/v1/oauth/token` |
+diff --git a/packages/desktop/test/desktopDeepLinkRegistration.test.pending.ts b/packages/desktop/test/desktopDeepLinkRegistration.test.pending.ts
+index 28396b70..4e1ae8f6 100644
+--- a/packages/desktop/test/desktopDeepLinkRegistration.test.pending.ts
++++ b/packages/desktop/test/desktopDeepLinkRegistration.test.pending.ts
+@@ -78,10 +78,10 @@ describe("Windows Deep Link 启动参数边界", () => {
+   });
+ 
+   it.each([
+-    "zcode://oauth/callback?code=code%20value&state=state",
+-    "zcode://payment/callback?provider=zai&status=return",
+-    "zcode://workspace/open?path=C%3A%5CProject%20A%26B",
+-    "zcode://share/import?code=abc_DEF-123",
++    "zcodium://oauth/callback?code=code%20value&state=state",
++    "zcodium://payment/callback?provider=zai&status=return",
++    "zcodium://workspace/open?path=C%3A%5CProject%20A%26B",
++    "zcodium://share/import?code=abc_DEF-123",
+   ])("分隔符保留冷启动和单实例投递中的正常 URL：%s", (url) => {
+     const argv = [process.execPath, "--", url];
+     expect(extractDeepLinkUrlFromArgs(argv)).toBe(url);
+diff --git a/packages/desktop/test/desktopLinuxDeepLinkRegistration.test.pending.ts b/packages/desktop/test/desktopLinuxDeepLinkRegistration.test.pending.ts
+index b6521a98..360dd2c4 100644
+--- a/packages/desktop/test/desktopLinuxDeepLinkRegistration.test.pending.ts
++++ b/packages/desktop/test/desktopLinuxDeepLinkRegistration.test.pending.ts
+@@ -52,7 +52,7 @@ describe("desktop Linux deep link registration helpers", () => {
+         "--disable-software-rasterizer",
+         "--use-gl=swiftshader",
+         "--remote-debugging-port=9229",
+-        "zcode://oauth/callback?code=1&state=s",
++        "zcodium://oauth/callback?code=1&state=s",
+         "/home/alice/project",
+       ],
+     });
+diff --git a/packages/desktop/test/desktopOAuthDeepLink.test.pending.ts b/packages/desktop/test/desktopOAuthDeepLink.test.pending.ts
+index 0964a5d4..35a7efa6 100644
+--- a/packages/desktop/test/desktopOAuthDeepLink.test.pending.ts
++++ b/packages/desktop/test/desktopOAuthDeepLink.test.pending.ts
+@@ -331,27 +331,27 @@ describe("desktopOAuthDeepLink OAuth routing", () => {
+       registerOAuthState(31, { state: "state-001", provider: "bigmodel" });
+ 
+       expect(
+-        handleDeepLink("zcode://oauth/callback?state=state-001&utm_source=google", logger),
++        handleDeepLink("zcodium://oauth/callback?state=state-001&utm_source=google", logger),
+       ).toBe(true);
+       expect(targetWindow.webContents.send).toHaveBeenCalledWith(
+         PlatformChannels.OAuthCallback,
+-        "zcode://oauth/callback?state=state-001&utm_source=google",
++        "zcodium://oauth/callback?state=state-001&utm_source=google",
+       );
+ 
+       targetWindow.webContents.send.mockClear();
+ 
+       expect(
+-        handleDeepLink("zcode://oauth/callback?authCode=auth-001&state=state-001", logger),
++        handleDeepLink("zcodium://oauth/callback?authCode=auth-001&state=state-001", logger),
+       ).toBe(true);
+       expect(targetWindow.webContents.send).toHaveBeenCalledWith(
+         PlatformChannels.OAuthCallback,
+-        "zcode://oauth/callback?authCode=auth-001&state=state-001",
++        "zcodium://oauth/callback?authCode=auth-001&state=state-001",
+       );
+ 
+       targetWindow.webContents.send.mockClear();
+ 
+       expect(
+-        handleDeepLink("zcode://oauth/callback?authCode=auth-002&state=state-001", logger),
++        handleDeepLink("zcodium://oauth/callback?authCode=auth-002&state=state-001", logger),
+       ).toBe(false);
+       expect(targetWindow.webContents.send).not.toHaveBeenCalled();
+       expect(logger.warn).toHaveBeenLastCalledWith(
+@@ -388,11 +388,11 @@ function createMockWindow(webContentsId: number) {
+ }
+ 
+ function buildWorkspaceOpenUrl(workspacePath: string): string {
+-  return `zcode://workspace/open?path=${encodeURIComponent(workspacePath)}`;
++  return `zcodium://workspace/open?path=${encodeURIComponent(workspacePath)}`;
+ }
+ 
+ function buildShareImportUrl(shareCode: string): string {
+-  return `zcode://share/import?code=${encodeURIComponent(shareCode)}`;
++  return `zcodium://share/import?code=${encodeURIComponent(shareCode)}`;
+ }
+ 
+ describe("desktopOAuthDeepLink share import routing", () => {
+diff --git a/packages/desktop/test/desktopSecondInstanceDeepLink.test.ts b/packages/desktop/test/desktopSecondInstanceDeepLink.test.ts
+index 8603b6f3..050637c4 100644
+--- a/packages/desktop/test/desktopSecondInstanceDeepLink.test.ts
++++ b/packages/desktop/test/desktopSecondInstanceDeepLink.test.ts
+@@ -267,5 +267,5 @@ function createMockWindow(webContentsId: number) {
+ }
+ 
+ function buildWorkspaceOpenUrl(workspacePath: string): string {
+-  return `zcode://workspace/open?path=${encodeURIComponent(workspacePath)}`;
++  return `zcodium://workspace/open?path=${encodeURIComponent(workspacePath)}`;
+ }
+diff --git a/packages/desktop/test/e2e/conversation-session/manual-review/pending/conversation-session-share-tool-presentation.test.ts b/packages/desktop/test/e2e/conversation-session/manual-review/pending/conversation-session-share-tool-presentation.test.ts
+index 1f373254..4f27e0ac 100644
+--- a/packages/desktop/test/e2e/conversation-session/manual-review/pending/conversation-session-share-tool-presentation.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/manual-review/pending/conversation-session-share-tool-presentation.test.ts
+@@ -62,7 +62,7 @@ describe("FETCH01 / SHARE-TOOLS01: shared readonly tool presentation", () => {
+       electron.app.emit(
+         "open-url",
+         { preventDefault() {} } as never,
+-        `zcode://share/import?code=${encodeURIComponent(shareCode)}`,
++        `zcodium://share/import?code=${encodeURIComponent(shareCode)}`,
+       );
+     }, code);
+     const imported = await $("[data-conversation-share-import-notice]");
+diff --git a/packages/desktop/test/oauth-callback-bridge.test.ts b/packages/desktop/test/oauth-callback-bridge.test.ts
+index 8f95664c..de4e4942 100644
+--- a/packages/desktop/test/oauth-callback-bridge.test.ts
++++ b/packages/desktop/test/oauth-callback-bridge.test.ts
+@@ -7,9 +7,9 @@ describe("oauth callback bridge", () => {
+     const callback = vi.fn(async (_url: string) => {});
+     const handler = createOAuthCallbackHandler(callback, notifyHandled);
+ 
+-    await handler({}, "zcode://oauth/callback?code=123");
++    await handler({}, "zcodium://oauth/callback?code=123");
+ 
+-    expect(callback).toHaveBeenCalledWith("zcode://oauth/callback?code=123");
++    expect(callback).toHaveBeenCalledWith("zcodium://oauth/callback?code=123");
+     expect(notifyHandled).toHaveBeenCalledTimes(1);
+   });
+ 
+@@ -21,7 +21,7 @@ describe("oauth callback bridge", () => {
+     });
+     const handler = createOAuthCallbackHandler(callback, notifyHandled);
+ 
+-    await expect(handler({}, "zcode://oauth/callback?code=123")).resolves.toBeUndefined();
++    await expect(handler({}, "zcodium://oauth/callback?code=123")).resolves.toBeUndefined();
+     expect(notifyHandled).toHaveBeenCalledTimes(1);
+   });
+ });
+diff --git a/packages/desktop/test/startupWorkspaceDeepLinkGate.test.ts b/packages/desktop/test/startupWorkspaceDeepLinkGate.test.ts
+index f3f7b19f..06d67484 100644
+--- a/packages/desktop/test/startupWorkspaceDeepLinkGate.test.ts
++++ b/packages/desktop/test/startupWorkspaceDeepLinkGate.test.ts
+@@ -149,5 +149,5 @@ function createTempWorkspace(): string {
+ }
+ 
+ function buildWorkspaceOpenUrl(workspacePath: string): string {
+-  return `zcode://workspace/open?path=${encodeURIComponent(workspacePath)}`;
++  return `zcodium://workspace/open?path=${encodeURIComponent(workspacePath)}`;
+ }
+diff --git a/packages/services/test/oauthCompletionRace.test.pending.ts b/packages/services/test/oauthCompletionRace.test.pending.ts
+index bab71cc2..878c1ef3 100644
+--- a/packages/services/test/oauthCompletionRace.test.pending.ts
++++ b/packages/services/test/oauthCompletionRace.test.pending.ts
+@@ -65,7 +65,7 @@ async function setup() {
+         {
+           providerId: BIGMODEL_PROVIDER_ID,
+           meta: { id: BIGMODEL_PROVIDER_ID, displayName: "BigModel", enabled: true, order: 1 },
+-          redirectUri: "zcode://oauth/callback",
++          redirectUri: "zcodium://oauth/callback",
+           buildAuthorizeUrl: () => "",
+           parseCallbackParams: parse,
+           exchangeToken,
+@@ -79,7 +79,7 @@ async function setup() {
+   const started = await service.startOAuthWithPolling(BIGMODEL_PROVIDER_ID);
+   expect(new URL(started.authorizeUrl).searchParams.get("channel_id")).toBe("launch");
+   const callback =
+-    "zcode://oauth/callback?state=race-state&code=code&channel_id=desktop&utm_source=site&utm_campaign=launch";
++    "zcodium://oauth/callback?state=race-state&code=code&channel_id=desktop&utm_source=site&utm_campaign=launch";
+   const ready = () =>
+     pollResponse.resolve(
+       Response.json({
+diff --git a/packages/ui/test/rootOAuthCallbackCancellation.test.ts b/packages/ui/test/rootOAuthCallbackCancellation.test.ts
+index 43eea32a..3c878576 100644
+--- a/packages/ui/test/rootOAuthCallbackCancellation.test.ts
++++ b/packages/ui/test/rootOAuthCallbackCancellation.test.ts
+@@ -54,7 +54,7 @@ describe("失效 OAuth 回调", () => {
+     });
+     // 只挂载回调订阅；启动恢复和轮询在各自测试中验证。
+     effects.at(-1)!();
+-    await callback("zcode://oauth/callback?state=cancelled");
++    await callback("zcodium://oauth/callback?state=cancelled");
+     expect(errorLog).not.toHaveBeenCalled();
+     expect(setUser).not.toHaveBeenCalled();
+     expect(setOAuthError).not.toHaveBeenCalled();
+diff --git a/packages/web/test/conversationShareLandingPage.test.pending.ts b/packages/web/test/conversationShareLandingPage.test.pending.ts
+index 45f6572d..2dd350c4 100644
+--- a/packages/web/test/conversationShareLandingPage.test.pending.ts
++++ b/packages/web/test/conversationShareLandingPage.test.pending.ts
+@@ -104,7 +104,7 @@ describe("ConversationShareLandingPage", () => {
+     expect(html).not.toContain("data-share-flag");
+     expect(html).not.toContain("下载 ZCode");
+     expect(html).not.toContain("Sign out");
+-    expect(html).toContain("zcode://share/import?code=share-1");
++    expect(html).toContain("zcodium://share/import?code=share-1");
+   });
+ 
+   it("counts only artifact rows and excludes user input attachment manifests", () => {
+@@ -248,7 +248,7 @@ describe("ConversationShareLandingPage", () => {
+         locale: "en-US",
+       }),
+     );
+-    expect(html).not.toContain("zcode://share/import");
++    expect(html).not.toContain("zcodium://share/import");
+     expect(html).not.toContain("Open in ZCode");
+     expect(html).not.toContain("去 ZCode 继续");
+     expect(html).toContain('data-share-theme-toggle="true"');
+diff --git a/packages/web/test/conversationSharePreviewClient.test.pending.ts b/packages/web/test/conversationSharePreviewClient.test.pending.ts
+index 0e56db92..1e141c4e 100644
+--- a/packages/web/test/conversationSharePreviewClient.test.pending.ts
++++ b/packages/web/test/conversationSharePreviewClient.test.pending.ts
+@@ -40,7 +40,7 @@ describe("conversation share preview client", () => {
+   });
+ 
+   it("builds a Deep Link containing only the share code", () => {
+-    expect(buildShareImportDeepLink("share-1")).toBe("zcode://share/import?code=share-1");
++    expect(buildShareImportDeepLink("share-1")).toBe("zcodium://share/import?code=share-1");
+     expect(() => buildShareImportDeepLink("share/1")).toThrow();
+   });
+ 

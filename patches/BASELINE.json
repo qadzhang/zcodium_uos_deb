@@ -1,0 +1,21 @@
+{
+  "upstream": "https://github.com/ZCodium-project/ZCodium.git",
+  "commit": "166403ee44e9508d17d50546c67d0e1ea8146378",
+  "version": "1.20.0",
+  "patches": [
+    "0001-bundled-node-runtime.patch",
+    "0002-ssh2-crypto-binding-glibc-2.28.patch",
+    "0003-zcodium-runtime-identity.patch",
+    "0004-zcodium-env-var-names.patch",
+    "0005-zcodium-project-config-dir.patch",
+    "0006-zcodium-deep-link-scheme.patch"
+  ],
+  "titles": {
+    "0001-bundled-node-runtime.patch": "内置 Node 运行时：打包时把官方 Node 的运行部分放进 resources/node，Agent 改用它启动并把其目录追加到 PATH；Linux 打包目标可用环境变量收窄。同一批文件里的身份修正也在这里：打包协议 scheme 改为 zcodium、Agent 全局配置目录改为 .zcodium/cli",
+    "0002-ssh2-crypto-binding-glibc-2.28.patch": "ssh2 原生加密模块兼容 glibc 2.28：用 .symver 把 dlsym 钉到 GLIBC_2.2.5",
+    "0003-zcodium-runtime-identity.patch": "ZCodium 运行时身份：应用名、用户数据目录、单实例锁、启动器名字与图标、深链协议、用户级数据路径全部与官方 ZCode 分开；已发布的数据库迁移保持与上游一致，带着旧数据可以直接升级",
+    "0004-zcodium-env-var-names.patch": "环境变量与同名常量全部改用 ZCODIUM_ 前缀，不再与官方 ZCode 的 ZCODE_* 同名",
+    "0005-zcodium-project-config-dir.patch": "项目内配置目录 .zcode/ 与配置文件 zcode.json 改为 .zcodium/ 与 zcodium.json",
+    "0006-zcodium-deep-link-scheme.patch": "深链协议 zcode:// 改为 zcodium://（登录回调、打开工作区、分享导入等链接）"
+  }
+}

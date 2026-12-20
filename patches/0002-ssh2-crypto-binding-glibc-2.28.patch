@@ -1,0 +1,78 @@
+diff --git a/package.json b/package.json
+index 5eb9a949..94f7315a 100644
+--- a/package.json
++++ b/package.json
+@@ -125,7 +125,8 @@
+       "vitest@4.1.7": "patches/vitest@4.1.7.patch",
+       "wdio-electron-service@9.2.1": "patches/wdio-electron-service@9.2.1.patch",
+       "@ai-sdk/openai-compatible@2.0.60": "patches/@ai-sdk__openai-compatible@2.0.60.patch",
+-      "@ai-sdk/anthropic@3.0.81": "patches/@ai-sdk__anthropic@3.0.81.patch"
++      "@ai-sdk/anthropic@3.0.81": "patches/@ai-sdk__anthropic@3.0.81.patch",
++      "ssh2@1.17.0": "patches/ssh2@1.17.0.patch"
+     }
+   }
+ }
+diff --git a/patches/ssh2@1.17.0.patch b/patches/ssh2@1.17.0.patch
+new file mode 100644
+index 00000000..d69b4fa6
+--- /dev/null
++++ b/patches/ssh2@1.17.0.patch
+@@ -0,0 +1,17 @@
++diff --git a/lib/protocol/crypto/src/binding.cc b/lib/protocol/crypto/src/binding.cc
++index 574cbb75511a938fbeeea7c9d987111914f91d32..72db46897de199e6166c025a3c50e70ed8770e6f 100644
++--- a/lib/protocol/crypto/src/binding.cc
+++++ b/lib/protocol/crypto/src/binding.cc
++@@ -26,6 +26,12 @@ DISABLE_WCAST_FUNCTION_TYPE_END
++ 
++ #ifndef _WIN32
++ #  include <dlfcn.h>
+++#  if defined(__GLIBC__)
+++// Bugfix: 把 dlsym 的引用钉到 GLIBC_2.2.5。在 glibc >= 2.34 的系统上链接时，dlsym 默认取 libc 里的
+++// 新版本号 GLIBC_2.34，产物到了更老的系统（例如 glibc 2.28）上会因找不到该版本而无法加载。
+++// 旧版本号在所有 glibc 上都存在，dlsym 的签名也从未变化，运行结果不受影响。
+++__asm__(".symver dlsym,dlsym@GLIBC_2.2.5");
+++#  endif
++ #endif
++ 
++ typedef int (*ctx_iv_len_func)(const EVP_CIPHER_CTX*);
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 9ab3b485..2dacfee4 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -15,6 +15,9 @@ patchedDependencies:
+   '@ai-sdk/openai-compatible@2.0.60':
+     hash: 9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b
+     path: patches/@ai-sdk__openai-compatible@2.0.60.patch
++  ssh2@1.17.0:
++    hash: d04092dc16aa1e7f31616f8ab7fffce043beea6f2341af0913d38ec7a9df62d3
++    path: patches/ssh2@1.17.0.patch
+   vitest@4.1.7:
+     hash: 11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0
+     path: patches/vitest@4.1.7.patch
+@@ -926,7 +929,7 @@ importers:
+         version: 7.7.4
+       ssh2:
+         specifier: ^1.16.0
+-        version: 1.17.0
++        version: 1.17.0(patch_hash=d04092dc16aa1e7f31616f8ab7fffce043beea6f2341af0913d38ec7a9df62d3)
+       undici:
+         specifier: ^6.23.0
+         version: 6.24.1
+@@ -1210,7 +1213,7 @@ importers:
+         version: 1.1.0
+       ssh2:
+         specifier: ^1.17.0
+-        version: 1.17.0
++        version: 1.17.0(patch_hash=d04092dc16aa1e7f31616f8ab7fffce043beea6f2341af0913d38ec7a9df62d3)
+       undici:
+         specifier: ^6.24.1
+         version: 6.24.1
+@@ -22326,7 +22329,7 @@ snapshots:
+   sprintf-js@1.1.3:
+     optional: true
+ 
+-  ssh2@1.17.0:
++  ssh2@1.17.0(patch_hash=d04092dc16aa1e7f31616f8ab7fffce043beea6f2341af0913d38ec7a9df62d3):
+     dependencies:
+       asn1: 0.2.6
+       bcrypt-pbkdf: 1.0.2

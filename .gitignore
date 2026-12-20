@@ -1,0 +1,31 @@
+# 上游源码镜像：自带完整的 git 历史，不入库；需要时用 scripts/fetch_upstream.py 重新取得
+/ZCodium/
+
+# 交付物：单个文件数百 MB，超过 GitHub 单文件限制；作为 Release 附件发布
+/dist/*
+!/dist/.gitkeep
+# 防止有人把产物复制到仓库别的位置
+*.AppImage
+*.deb
+
+# 下载缓存（内置 Node、上游发行包）、构建与监控日志、pnpm 垫片
+/cache/
+/.tools/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 本地环境变量（可能含凭据）
+.env
+.env.*
+!.env.example
+
+# 编辑器与系统
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

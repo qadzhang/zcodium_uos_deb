@@ -1,0 +1,3014 @@
+diff --git a/apps/zcode-cli/packages/bootstrap/tests/plugins.test.ts b/apps/zcode-cli/packages/bootstrap/tests/plugins.test.ts
+index d8c7db34..4dceaf40 100644
+--- a/apps/zcode-cli/packages/bootstrap/tests/plugins.test.ts
++++ b/apps/zcode-cli/packages/bootstrap/tests/plugins.test.ts
+@@ -7,7 +7,7 @@ import { basename, dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { createConfig } from "@zcode/adapters/config";
+ import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@zcode/shared";
+-import { ZCODE_PLUGIN_HOST_COMMAND } from "@zcode/contracts";
++import { ZCODIUM_PLUGIN_HOST_COMMAND } from "@zcode/contracts";
+ import type { Logger } from "@zcode/contracts";
+ import { describe, expect, it, vi } from "vitest";
+ import { resolveStartupPlugins } from "../src/app/startup-marks.js";
+@@ -1600,7 +1600,7 @@ describe("ZCode plugins", () => {
+       await writeTestFile(join(targetRoot, ".zcode-plugin", "plugin.json"), "{}");
+       await writeTestFile(join(targetRoot, "hooks", "run-hook.cmd"), "#!/usr/bin/env bash\n");
+       await writeTestFile(
+-        join(targetRoot, ".zcode-plugin-seed.json"),
++        join(targetRoot, ".zcodium-plugin-seed.json"),
+         JSON.stringify({
+           hash: hashText(JSON.stringify(seedFiles.map(({ path, sha256 }) => [path, sha256]))),
+           marketplace: "zcode-plugins-official",
+@@ -1731,7 +1731,7 @@ describe("ZCode plugins", () => {
+           IOS_SIM_UI_BACKEND: "auto",
+         },
+       });
+-      expect(server?.args?.at(-2)).toBe(ZCODE_PLUGIN_HOST_COMMAND);
++      expect(server?.args?.at(-2)).toBe(ZCODIUM_PLUGIN_HOST_COMMAND);
+       expect(server?.args?.at(-1)).toContain(
+         join(
+           "cache",
+@@ -1749,7 +1749,7 @@ describe("ZCode plugins", () => {
+           "utf8",
+         ),
+       ).resolves.toContain(IOS_SIMULATOR_PLUGIN_ID.split("@")[0] ?? "ios-simulator");
+-      expect(existsSync(join(expectedRoot, ".zcode-plugin-seed.json"))).toBe(true);
++      expect(existsSync(join(expectedRoot, ".zcodium-plugin-seed.json"))).toBe(true);
+       expect(existsSync(join(expectedRoot, "dist", "mcp", "server.js"))).toBe(
+         existsSync(BUNDLED_PLUGIN_DIST_PATH),
+       );
+@@ -1828,7 +1828,7 @@ describe("ZCode plugins", () => {
+       ]) {
+         expect(server?.env).not.toHaveProperty(unusedEnv);
+       }
+-      expect(server?.args?.at(-2)).toBe(ZCODE_PLUGIN_HOST_COMMAND);
++      expect(server?.args?.at(-2)).toBe(ZCODIUM_PLUGIN_HOST_COMMAND);
+       expect(server?.args?.at(-1)).toContain(
+         join(
+           "cache",
+@@ -1840,7 +1840,7 @@ describe("ZCode plugins", () => {
+           "server.js",
+         ),
+       );
+-      expect(existsSync(join(expectedRoot, ".zcode-plugin-seed.json"))).toBe(true);
++      expect(existsSync(join(expectedRoot, ".zcodium-plugin-seed.json"))).toBe(true);
+       expect(existsSync(join(expectedRoot, "dist", "mcp", "server.js"))).toBe(
+         existsSync(BUNDLED_ANDROID_PLUGIN_DIST_PATH),
+       );
+@@ -1860,7 +1860,7 @@ describe("ZCode plugins", () => {
+   it("persists sensitive plugin options in the selected User or Workspace config", async () => {
+     const root = await mkdtemp(join(tmpdir(), "zcode-bootstrap-plugin-options-"));
+     const userConfigPath = join(root, "user-config.json");
+-    const workspaceConfigPath = join(root, ".zcode", "config.json");
++    const workspaceConfigPath = join(root, ".zcodium", "config.json");
+     const pluginStorageRoot = join(root, "plugins");
+     const pluginRoot = join(root, "secret-plugin");
+     const pluginId = "secret-plugin@inline";
+@@ -1978,7 +1978,7 @@ describe("ZCode plugins", () => {
+   it("writes Workspace enablement without mutating User config", async () => {
+     const root = await mkdtemp(join(tmpdir(), "zcode-bootstrap-plugin-scope-"));
+     const userConfigPath = join(root, "user-config.json");
+-    const workspaceConfigPath = join(root, ".zcode", "config.json");
++    const workspaceConfigPath = join(root, ".zcodium", "config.json");
+     const pluginStorageRoot = join(root, "plugins");
+     const pluginRoot = join(root, "workspace-plugin");
+     const pluginId = "workspace-plugin@inline";
+@@ -1990,7 +1990,7 @@ describe("ZCode plugins", () => {
+       );
+       await writeTestFile(userConfigPath, JSON.stringify({ plugins: { dirs: [pluginRoot] } }));
+       await writeTestFile(
+-        join(root, "zcode.json"),
++        join(root, "zcodium.json"),
+         JSON.stringify({
+           mcp: {
+             servers: { keep: { type: "http", url: "https://example.test" } },
+@@ -2014,7 +2014,7 @@ describe("ZCode plugins", () => {
+       expect(JSON.parse(await readFile(workspaceConfigPath, "utf8"))).toEqual({
+         plugins: { enabledPlugins: { [pluginId]: true } },
+       });
+-      expect(JSON.parse(await readFile(join(root, "zcode.json"), "utf8"))).toEqual({
++      expect(JSON.parse(await readFile(join(root, "zcodium.json"), "utf8"))).toEqual({
+         mcp: {
+           servers: { keep: { type: "http", url: "https://example.test" } },
+         },
+@@ -2028,8 +2028,8 @@ describe("ZCode plugins", () => {
+     const root = await mkdtemp(join(tmpdir(), "zcode-bootstrap-nested-plugin-scope-"));
+     const repositoryRoot = join(root, "repository");
+     const workspaceRoot = join(repositoryRoot, "packages", "app");
+-    const repositoryConfigPath = join(repositoryRoot, ".zcode", "config.json");
+-    const workspaceConfigPath = join(workspaceRoot, ".zcode", "config.json");
++    const repositoryConfigPath = join(repositoryRoot, ".zcodium", "config.json");
++    const workspaceConfigPath = join(workspaceRoot, ".zcodium", "config.json");
+     const userConfigPath = join(root, "user-config.json");
+     const pluginRoot = join(root, "workspace-plugin");
+     const pluginId = "workspace-plugin@inline";
+@@ -2085,7 +2085,7 @@ describe("ZCode plugins", () => {
+   it("resets Workspace plugin keys so effective config inherits User", async () => {
+     const root = await mkdtemp(join(tmpdir(), "zcode-bootstrap-plugin-reset-"));
+     const userConfigPath = join(root, "user-config.json");
+-    const workspaceConfigPath = join(root, ".zcode", "config.json");
++    const workspaceConfigPath = join(root, ".zcodium", "config.json");
+     const pluginId = "workspace-plugin@inline";
+     try {
+       await writeTestFile(
+@@ -2138,7 +2138,7 @@ describe("ZCode plugins", () => {
+     const marketplaceRoot = join(root, "user-marketplace");
+     const pluginRoot = join(marketplaceRoot, "plugins", "workspace-demo");
+     const userConfigPath = join(root, "user-config.json");
+-    const workspaceConfigPath = join(root, ".zcode", "config.json");
++    const workspaceConfigPath = join(root, ".zcodium", "config.json");
+     const marketplaceId = "workspace-market";
+     const pluginName = "workspace-demo";
+ 
+@@ -2292,7 +2292,7 @@ describe("ZCode plugins", () => {
+     const marketplaceId = "workspace-market";
+     try {
+       await writeTestFile(
+-        join(root, ".zcode", "config.json"),
++        join(root, ".zcodium", "config.json"),
+         JSON.stringify({
+           plugins: {
+             extraKnownMarketplaces: {
+@@ -2420,7 +2420,7 @@ describe("ZCode plugins", () => {
+     const pluginStorageRoot = join(root, "plugins");
+     const originalSource = join(root, "original-marketplace");
+     const workspaceSource = join(root, "workspace-marketplace");
+-    const workspaceConfigPath = join(root, ".zcode", "config.json");
++    const workspaceConfigPath = join(root, ".zcodium", "config.json");
+     const marketplaceId = "shared-market";
+     try {
+       await writeTestFile(
+@@ -2554,8 +2554,8 @@ describe("ZCode plugins", () => {
+   });
+ 
+   it("matches Workspace config paths case-insensitively on Windows", () => {
+-    expect(isWorkspacePluginConfigPath("C:\\repo\\.ZCODE\\CONFIG.JSON", "win32")).toBe(true);
+-    expect(isWorkspacePluginConfigPath("C:\\repo\\zcode.json", "win32")).toBe(false);
++    expect(isWorkspacePluginConfigPath("C:\\repo\\.ZCODIUM\\CONFIG.JSON", "win32")).toBe(true);
++    expect(isWorkspacePluginConfigPath("C:\\repo\\zcodium.json", "win32")).toBe(false);
+   });
+ 
+   // Regression for c0120fa: the app-startup discovery path must default-enable
+diff --git a/docs/specs/p1a-external-env-renames.md b/docs/specs/p1a-external-env-renames.md
+index 7cc868c4..538e3109 100644
+--- a/docs/specs/p1a-external-env-renames.md
++++ b/docs/specs/p1a-external-env-renames.md
+@@ -1,5 +1,11 @@
+ # Spec：P1a 对外契约环境变量改名 ZCODE* → ZCODIUM*（旧名兼容一版）
+ 
++> **现状（ZCodium 独立身份补丁）**：本文描述的是上游当初“改名一半 + 旧名兼容一版”的计划，仅作历史记录保留。
++> ZCodium 与官方 ZCode 现在是系统里完全不同的两个产品：全部环境变量（不只本文的 15 个对外变量）都只用
++> `ZCODIUM_*` 一个名字，既不读也不写 `ZCODE_*`；`packages/shared/src/env-names.ts` 里的旧名兼容层已经去掉，
++> 只剩统一的读写入口。本文里出现的 `ZCODE_*` 都是当时的历史名字，程序里已经不存在。
++
++
+ ## 范围
+ 
+ 用户/CI/文档/安装器真实会设置的 15 个对外契约变量，机械前缀改名
+diff --git a/packages/desktop/package.json b/packages/desktop/package.json
+index 3d5e7592..ba528e5b 100644
+--- a/packages/desktop/package.json
++++ b/packages/desktop/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "@zcode/desktop",
+   "private": true,
+-  "description": "ZCode Desktop App",
++  "description": "ZCodium Desktop App",
+   "author": "ZCode",
+   "type": "module",
+   "main": "out/main/index.js",
+@@ -119,5 +119,5 @@
+     "wdio-electron-service": "^9.2.1",
+     "webdriverio": "^9.27.0"
+   },
+-  "productName": "ZCode"
++  "productName": "ZCodium"
+ }
+diff --git a/packages/desktop/src/host/remotePromptAttachments.ts b/packages/desktop/src/host/remotePromptAttachments.ts
+index b4121193..e9eaa99b 100644
+--- a/packages/desktop/src/host/remotePromptAttachments.ts
++++ b/packages/desktop/src/host/remotePromptAttachments.ts
+@@ -3,8 +3,8 @@ import { quotePosixPathArg } from "@zcode/server/remote/posixShell.js";
+ import type { TraceId, ZCodePromptAttachment } from "@zcode/shared";
+ import { randomUUID } from "node:crypto";
+ 
+-export const REMOTE_PROMPT_ATTACHMENT_ROOT = "~/.zcode/tmp/prompt-attachments";
+-const REMOTE_PROMPT_ATTACHMENT_RELATIVE_ROOT = ".zcode/tmp/prompt-attachments";
++export const REMOTE_PROMPT_ATTACHMENT_ROOT = "~/.zcodium/tmp/prompt-attachments";
++const REMOTE_PROMPT_ATTACHMENT_RELATIVE_ROOT = ".zcodium/tmp/prompt-attachments";
+ 
+ export interface RemotePromptAttachmentMaterializeInput {
+   taskId?: string;
+diff --git a/packages/desktop/src/host/sourceServerDirectory.ts b/packages/desktop/src/host/sourceServerDirectory.ts
+index e459127c..5f88f4e7 100644
+--- a/packages/desktop/src/host/sourceServerDirectory.ts
++++ b/packages/desktop/src/host/sourceServerDirectory.ts
+@@ -167,7 +167,7 @@ export class SourceServerDirectory {
+       options.migrateControllerIdentity ??
+       (async (input) =>
+         await migrateControllerRemoteWorkspaceIdentity({
+-          dbPath: join(getDataBaseDir(), ".zcode", "v2", "tasks-index.sqlite"),
++          dbPath: join(getDataBaseDir(), ".zcodium", "v2", "tasks-index.sqlite"),
+           ...input,
+         }));
+   }
+diff --git a/packages/desktop/src/main/desktopDeepLinkUrl.ts b/packages/desktop/src/main/desktopDeepLinkUrl.ts
+index a4671d8a..122117a3 100644
+--- a/packages/desktop/src/main/desktopDeepLinkUrl.ts
++++ b/packages/desktop/src/main/desktopDeepLinkUrl.ts
+@@ -1,5 +1,7 @@
+-const DEEP_LINK_SCHEME = "zcode";
+-const DEEP_LINK_RE = /\bzcode:(?:\/\/|\/)?[^\s"'<>]+/i;
++// ZCodium 自己的深链协议。Bugfix：以前写的是 zcode，只认得官方 ZCode 的链接，反而认不出本应用注册的
++// zcodium:// 回调（登录回调地址、协议注册都是 zcodium，见 desktopOAuthDeepLink 与 OAuth redirectUri）。
++const DEEP_LINK_SCHEME = "zcodium";
++const DEEP_LINK_RE = /\bzcodium:(?:\/\/|\/)?[^\s"'<>]+/i;
+ const OAUTH_CALLBACK_HOSTS = new Set(["oauth"]);
+ const PAYMENT_CALLBACK_HOST = "payment";
+ const WORKSPACE_OPEN_HOST = "workspace";
+diff --git a/packages/desktop/src/main/desktopLinuxAppImageIcon.ts b/packages/desktop/src/main/desktopLinuxAppImageIcon.ts
+index a8b7e491..64364b0e 100644
+--- a/packages/desktop/src/main/desktopLinuxAppImageIcon.ts
++++ b/packages/desktop/src/main/desktopLinuxAppImageIcon.ts
+@@ -10,7 +10,8 @@ import {
+ // 从 desktopLinuxDeepLinkRegistration 拆出的 AppImage 用户级图标安装逻辑：
+ // 图标集成是可选的桌面增强，与 deep link 协议注册分属不同关注点，独立成模块便于各自演进。
+ 
+-const LINUX_APP_ICON_NAME = "zcode";
++// 与安装包身份一致。Bugfix：以前是 zcode，会盖住同机官方 ZCode 的用户级图标。
++const LINUX_APP_ICON_NAME = "zcodium";
+ const LINUX_APP_ICON_SIZE = "512x512";
+ 
+ function resolveLinuxUserIconFilePath(dataDir: string): string {
+@@ -57,7 +58,7 @@ export function installLinuxAppImageDesktopIcon(params: {
+ 
+   mkdirSync(dirname(iconFilePath), { recursive: true });
+   const changed = copyFileIfChanged(params.iconSourcePath, iconFilePath);
+-  // AppImage 直跑不会像 deb 安装包一样把 Icon=zcode 写入 hicolor 图标主题。
++  // AppImage 直跑不会像 deb 安装包一样把 Icon=zcodium 写入 hicolor 图标主题。
+   // 这里在用户级 hicolor 目录补齐同名图标，让任务栏/Dock 有机会按 desktop entry 命中真实图标。
+   if (!changed) {
+     return { iconFilePath, installed: true, changed };
+diff --git a/packages/desktop/src/main/desktopLinuxDeepLinkRegistration.ts b/packages/desktop/src/main/desktopLinuxDeepLinkRegistration.ts
+index 64be832b..b8b6f98d 100644
+--- a/packages/desktop/src/main/desktopLinuxDeepLinkRegistration.ts
++++ b/packages/desktop/src/main/desktopLinuxDeepLinkRegistration.ts
+@@ -110,7 +110,9 @@ export function createLinuxDeepLinkDesktopEntry(params: {
+   iconName?: string;
+ }): string {
+   const productName = params.productName ?? "ZCodium";
+-  const iconName = params.iconName ?? "zcode";
++  // Bugfix：默认图标名以前是 zcode，用户级图标会写成 ~/.local/share/icons/…/zcode.png，
++  // 盖住同一台机器上官方 ZCode 的图标；改为与安装包身份一致的 zcodium。
++  const iconName = params.iconName ?? "zcodium";
+   const command = {
+     executablePath: params.executablePath,
+     args: params.args ?? [],
+diff --git a/packages/desktop/src/main/desktopRuntimeEnv.ts b/packages/desktop/src/main/desktopRuntimeEnv.ts
+index e8ad5150..16b6da4a 100644
+--- a/packages/desktop/src/main/desktopRuntimeEnv.ts
++++ b/packages/desktop/src/main/desktopRuntimeEnv.ts
+@@ -6,16 +6,16 @@ import type { ConnectOptions } from "@zcode/server/remote";
+ import { listSSHConfigAliasesFromLocalConfig } from "@zcode/services/node";
+ import { DEV_HELPER_APP_NAME, HELPER_APP_NAME } from "@zcode/zcode-cua/broker/helperConstants";
+ import {
+-  ZCODE_APP_VERSION_ENV,
+-  ZCODE_BUILD_COMMIT_ID_ENV,
+-  ZCODE_AGENT_RUNTIME,
+-  ZCODE_COMMIT,
+-  ZCODE_DESKTOP_PACKAGED_ENV_KEY,
+-  ZCODE_DYNAMIC_WORKFLOW_MODE_ENV,
+-  ZCODE_ENV,
+-  ZCODE_PRODUCT_FLAVOR,
+-  ZCODE_RUNTIME_ENV_KEY,
+-  ZCODE_VERSION,
++  ZCODIUM_APP_VERSION_ENV,
++  ZCODIUM_BUILD_COMMIT_ID_ENV,
++  ZCODIUM_AGENT_RUNTIME,
++  ZCODIUM_COMMIT,
++  ZCODIUM_DESKTOP_PACKAGED_ENV_KEY,
++  ZCODIUM_DYNAMIC_WORKFLOW_MODE_ENV,
++  ZCODIUM_ENV,
++  ZCODIUM_PRODUCT_FLAVOR,
++  ZCODIUM_RUNTIME_ENV_KEY,
++  ZCODIUM_VERSION,
+   buildZCodeToolEnvPassthroughEnv,
+   resolveRuntimeZCodeEndpointOrigin,
+   resolveZaiBusinessBaseUrl,
+@@ -31,8 +31,8 @@ import { resolvePlatformKeyForPackagedApp } from "../../scripts/target-platform.
+ import {
+   getAppConfigDir,
+   getDataBaseDir,
+-  ZCODE_CUA_BUNDLED_HELPER_APP_PATH_ENV,
+-  ZCODE_WINDOWS_APP_INSTALL_DIR_ENV,
++  ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH_ENV,
++  ZCODIUM_WINDOWS_APP_INSTALL_DIR_ENV,
+ } from "@zcode/services/node";
+ import {
+   resolveRemoteCdnBaseUrls as resolveOrderedRemoteCdnBaseUrls,
+@@ -44,10 +44,10 @@ const isLocalDevelopmentRuntime = !isElectronAppPackaged();
+ export const desktopRuntimeEnv: ZCodeRuntimeEnv = isLocalDevelopmentRuntime
+   ? "development"
+   : "production";
+-// 身份看编译期 flavor 而不是 ZCODE_ENV：ZCODE_PREVIEW_IDENTITY=1 的生产后端构建同样是 Preview，
++// 身份看编译期 flavor 而不是 ZCODIUM_ENV：ZCODIUM_PREVIEW_IDENTITY=1 的生产后端构建同样是 Preview，
+ // 需要独立的应用名、Electron 数据目录和 Helper 安装子目录才能与正式版并排运行。
+ export const isPreviewPackagedRuntime =
+-  !isLocalDevelopmentRuntime && ZCODE_PRODUCT_FLAVOR === "preview";
++  !isLocalDevelopmentRuntime && ZCODIUM_PRODUCT_FLAVOR === "preview";
+ 
+ function readRuntimeEnvOverride(name: string): string | undefined {
+   return process.env[name]?.trim() || undefined;
+@@ -58,26 +58,33 @@ function isTruthyRuntimeEnvOverride(name: string): boolean {
+   return value === "1" || value === "true" || value === "yes" || value === "on";
+ }
+ 
+-// e2e 运行的是生产构建，默认会和本机正式版 ZCode 共用 app name / userData，
+-// 触发 Electron 单实例锁后只激活已有窗口，Chromedriver 无法接管测试进程。
+-// 这里允许测试显式隔离运行时身份，正常桌面/远控路径保持原来的默认值。
++// 打包的正式版用 ZCodium 自己的应用名：Electron 的用户数据目录、单实例锁、进程名、菜单里显示的名字
++// 都由它决定。Bugfix：以前默认是 "ZCode"，与官方 ZCode 桌面端同名，两个应用会共用 ~/.config/ZCode 和
++// 同一把单实例锁——先启动的占住锁，后启动的一启动就退出，还会读写对方的配置目录。
++// Preview 渠道同理用 ZCodium Preview，与安装包身份（desktop-product-identity.mjs）一致。
++// 本地开发态的名字不变。e2e 可以用环境变量显式隔离运行时身份，否则生产构建会和本机正式版共用
++// app name / userData，触发 Electron 单实例锁后只激活已有窗口，Chromedriver 无法接管测试进程。
+ export const runtimeApplicationName =
+-  readRuntimeEnvOverride("ZCODE_DESKTOP_APPLICATION_NAME") ??
+-  (isLocalDevelopmentRuntime ? "ZCode Dev" : isPreviewPackagedRuntime ? "ZCode Preview" : "ZCode");
++  readRuntimeEnvOverride("ZCODIUM_DESKTOP_APPLICATION_NAME") ??
++  (isLocalDevelopmentRuntime
++    ? "ZCode Dev"
++    : isPreviewPackagedRuntime
++      ? "ZCodium Preview"
++      : "ZCodium");
+ // Electron 的 app.getPath("home") 不一定跟随测试进程里的 HOME 覆盖。
+ // e2e 默认工作区依赖 home 路径，因此提供显式覆盖，避免测试写到开发者真实 ~/ZCodeProject。
+-export const runtimeHomePath = readRuntimeEnvOverride("ZCODE_DESKTOP_HOME_DIR");
++export const runtimeHomePath = readRuntimeEnvOverride("ZCODIUM_DESKTOP_HOME_DIR");
+ // Chromedriver 管理 Electron 时会注入临时 userData；e2e 默认路径模式下导入期不能提前读取 appData。
+ export const shouldUseElectronDefaultUserDataPath = isTruthyRuntimeEnvOverride(
+-  "ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA",
++  "ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA",
+ );
+ export const runtimeUserDataPath =
+-  readRuntimeEnvOverride("ZCODE_DESKTOP_USER_DATA_DIR") ??
++  readRuntimeEnvOverride("ZCODIUM_DESKTOP_USER_DATA_DIR") ??
+   (shouldUseElectronDefaultUserDataPath
+     ? undefined
+     : join(getElectronAppPath("appData"), runtimeApplicationName));
+ export const runtimeSessionDataPath =
+-  readRuntimeEnvOverride("ZCODE_DESKTOP_SESSION_DATA_DIR") ??
++  readRuntimeEnvOverride("ZCODIUM_DESKTOP_SESSION_DATA_DIR") ??
+   (runtimeUserDataPath ? join(runtimeUserDataPath, "session") : undefined);
+ // Chromedriver 会注入临时 --user-data-dir，并在该目录等待 DevToolsActivePort。
+ // e2e 如果再用 app.setPath 覆盖 userData/sessionData，端口文件会被写到另一个目录，
+@@ -211,7 +218,7 @@ function resolveDevelopmentMockCdnDir(): string {
+ 
+ function resolveAvailableDevelopmentMockCdnDir(): string | undefined {
+   const mockCdnDir = resolveDevelopmentMockCdnDir();
+-  const releaseDir = join(mockCdnDir, "releases", ZCODE_VERSION);
++  const releaseDir = join(mockCdnDir, "releases", ZCODIUM_VERSION);
+   // 开发态 mock-cdn 是可选离线缓存。当前版本目录不存在时继续传 mockCdnDir，
+   // 会让 WSL/SSH 重连先命中一个必然缺失的本地路径，遮蔽已有的 CDN/cache fallback。
+   return existsSync(releaseDir) ? mockCdnDir : undefined;
+@@ -227,7 +234,7 @@ function isTruthyEnvFlag(value: string | undefined): boolean {
+ }
+ 
+ function shouldUseRemoteCdnInDevelopment(localEnv: LocalRuntimeEnv = {}): boolean {
+-  return isTruthyEnvFlag(resolveEnvValue("ZCODE_DEV_REMOTE_ASSET_USE_CDN", localEnv));
++  return isTruthyEnvFlag(resolveEnvValue("ZCODIUM_DEV_REMOTE_ASSET_USE_CDN", localEnv));
+ }
+ 
+ function resolveRemoteCdnBaseUrls(
+@@ -235,13 +242,13 @@ function resolveRemoteCdnBaseUrls(
+   localEnv: LocalRuntimeEnv = {},
+ ): string[] {
+   const raw =
+-    readExternalEnvVar(process.env, "ZCODE_REMOTE_ASSET_CDN_BASE_URL") ??
+-    readExternalEnvVar(localEnv, "ZCODE_REMOTE_ASSET_CDN_BASE_URL");
++    readExternalEnvVar(process.env, "ZCODIUM_REMOTE_ASSET_CDN_BASE_URL") ??
++    readExternalEnvVar(localEnv, "ZCODIUM_REMOTE_ASSET_CDN_BASE_URL");
+   return resolveOrderedRemoteCdnBaseUrls({
+     ...options,
+-    env: ZCODE_ENV,
++    env: ZCODIUM_ENV,
+     overrideBaseUrl: raw,
+-    version: ZCODE_VERSION,
++    version: ZCODIUM_VERSION,
+   });
+ }
+ 
+@@ -253,14 +260,14 @@ export function resolveZCodeEndpointEnvBaseOrigin(
+   localEnv: LocalRuntimeEnv = {},
+ ): string | undefined {
+   const scopedEnvName =
+-    ZCODE_ENV === "production" ? "ZCODE_PRODUCTION_BASE_URL" : "ZCODE_TEST_BASE_URL";
++    ZCODIUM_ENV === "production" ? "ZCODIUM_PRODUCTION_BASE_URL" : "ZCODIUM_TEST_BASE_URL";
+   // Bugfix: main 进程临时验证更新服务时不会重新写 .env，命令行传入的 endpoint 必须优先于本地文件。
+   return (
+-    process.env["ZCODE_BASE_URL"]?.trim() ||
+-    process.env["ZCODE_ENDPOINT_ORIGIN"]?.trim() ||
++    process.env["ZCODIUM_BASE_URL"]?.trim() ||
++    process.env["ZCODIUM_ENDPOINT_ORIGIN"]?.trim() ||
+     process.env[scopedEnvName]?.trim() ||
+-    localEnv.ZCODE_BASE_URL?.trim() ||
+-    localEnv.ZCODE_ENDPOINT_ORIGIN?.trim() ||
++    localEnv.ZCODIUM_BASE_URL?.trim() ||
++    localEnv.ZCODIUM_ENDPOINT_ORIGIN?.trim() ||
+     localEnv[scopedEnvName]?.trim() ||
+     undefined
+   );
+@@ -279,12 +286,12 @@ function readDefinedProcessEnv(): Record<string, string> {
+ function applySelectedZCodeEnvLinks(env: Record<string, string>): Record<string, string> {
+   const endpointEnv = {
+     ...env,
+-    ZCODE_ENV,
++    ZCODIUM_ENV,
+   };
+ 
+   return {
+     ...env,
+-    ZCODE_BASE_URL: env.ZCODE_BASE_URL ?? resolveRuntimeZCodeEndpointOrigin(endpointEnv),
++    ZCODIUM_BASE_URL: env.ZCODIUM_BASE_URL ?? resolveRuntimeZCodeEndpointOrigin(endpointEnv),
+     ZAI_OAUTH_ORIGIN: env.ZAI_OAUTH_ORIGIN ?? resolveZaiOAuthOrigin(endpointEnv),
+     ZAI_BUSINESS_BASE_URL: env.ZAI_BUSINESS_BASE_URL ?? resolveZaiBusinessBaseUrl(endpointEnv),
+     ZAI_OAUTH_CLIENT_ID: env.ZAI_OAUTH_CLIENT_ID ?? resolveZaiOAuthClientId(endpointEnv),
+@@ -296,7 +303,7 @@ function resolveHostProcessNodeEnv(): ZCodeRuntimeEnv {
+ }
+ 
+ function resolveRemoteAssetCacheDir(localEnv: LocalRuntimeEnv = {}): string {
+-  const overrideCacheDir = resolveEnvValue("ZCODE_REMOTE_ASSET_CACHE_DIR", localEnv);
++  const overrideCacheDir = resolveEnvValue("ZCODIUM_REMOTE_ASSET_CACHE_DIR", localEnv);
+   if (overrideCacheDir) {
+     // 开发态需要复用正式版 remote cache 验证下载判断，但不能整体切换 Electron userData。
+     // 因此只允许覆盖 remote assets cache 目录，避免污染登录态、窗口状态等其它开发数据。
+@@ -330,7 +337,7 @@ export function resolveRemoteAssetDirs(
+   const developmentMockCdnDir = resolveAvailableDevelopmentMockCdnDir();
+   return {
+     ...(developmentMockCdnDir ? { mockCdnDir: developmentMockCdnDir } : {}),
+-    // Bug 原因：ZCODE_ENV 表示测试/生产产品环境，dev:desktop 也可能取 production；
++    // Bug 原因：ZCODIUM_ENV 表示测试/生产产品环境，dev:desktop 也可能取 production；
+     // 同版本开发制品刷新必须由未打包 Electron 这一运行形态显式授权。
+     sourceServerArtifactPolicy: "development-content-addressed",
+     remoteCdnBaseUrl,
+@@ -340,7 +347,7 @@ export function resolveRemoteAssetDirs(
+ }
+ 
+ function resolveBundledZCodeAgentBinaryPath(): string | undefined {
+-  const runtime = ZCODE_AGENT_RUNTIME;
++  const runtime = ZCODIUM_AGENT_RUNTIME;
+   const entrySegments = runtime.resolveEntrySegments(process.platform);
+   if (isElectronAppPackaged()) {
+     // Bug 原因（#106）：打包态若随包原生 binary 不存在（当前桌面用 Electron Node 跑 resources/glm/zcode.cjs），
+@@ -471,10 +478,10 @@ export function resolveDynamicWorkflowModeHostEnv(options: {
+ }): Record<string, string> {
+   if (!options.isPackaged) {
+     const mode = normalizeDynamicWorkflowMode(options.inheritedValue);
+-    return mode ? { [ZCODE_DYNAMIC_WORKFLOW_MODE_ENV]: mode } : {};
++    return mode ? { [ZCODIUM_DYNAMIC_WORKFLOW_MODE_ENV]: mode } : {};
+   }
+   if (options.isPreview) {
+-    return { [ZCODE_DYNAMIC_WORKFLOW_MODE_ENV]: "alwaysOn" };
++    return { [ZCODIUM_DYNAMIC_WORKFLOW_MODE_ENV]: "alwaysOn" };
+   }
+   return {};
+ }
+@@ -488,7 +495,7 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
+     glmBinaryPath,
+   );
+   const resolvedLarkCliBinaryPath = resolveHostProcessBinaryEnv(
+-    "ZCODE_LARK_CLI_BINARY",
++    "ZCODIUM_LARK_CLI_BINARY",
+     hostProcessLocalEnv,
+     larkCliBinaryPath,
+   );
+@@ -507,11 +514,11 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
+           // (1|true|on, case-insensitive). Accepting only the literal "1" silently
+           // ignored `true`/`on` set by scripts following the documented dev flow.
+           ["1", "true", "on"].includes(
+-              rawInheritedEnv.ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL?.trim().toLowerCase() ?? "",
++              rawInheritedEnv.ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL?.trim().toLowerCase() ?? "",
+             )
+-          ? rawInheritedEnv.ZCODE_CUA_BUNDLED_HELPER_APP_PATH?.trim() ||
++          ? rawInheritedEnv.ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH?.trim() ||
+             join(
+-              rawInheritedEnv.ZCODE_HOME?.trim() || join(homedir(), ".zcodium"),
++              rawInheritedEnv.ZCODIUM_HOME?.trim() || join(homedir(), ".zcodium"),
+               "computer-use",
+               "dev",
+               DEV_HELPER_APP_NAME,
+@@ -526,45 +533,47 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
+   // Otherwise a developer shell/launchctl variable can make the signed app
+   // reject its verified bundled Helper and route onboarding to a stale dev app.
+   if (packagedDesktop) {
+-    delete inheritedEnv.ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL;
++    delete inheritedEnv.ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL;
+   }
+   const dynamicWorkflowModeHostEnv = resolveDynamicWorkflowModeHostEnv({
+-    inheritedValue: rawInheritedEnv[ZCODE_DYNAMIC_WORKFLOW_MODE_ENV],
++    inheritedValue: rawInheritedEnv[ZCODIUM_DYNAMIC_WORKFLOW_MODE_ENV],
+     isPackaged: packagedDesktop,
+     isPreview: isPreviewPackagedRuntime,
+   });
+   // 三层里有两层不写这个键，空对象无法覆盖 inheritedEnv，所以先无条件删掉继承值再按决策 spread 回去。
+   // 少了这一行，production 包和 dev 的非法取值都会原样穿透到 Host。
+-  delete inheritedEnv[ZCODE_DYNAMIC_WORKFLOW_MODE_ENV];
++  delete inheritedEnv[ZCODIUM_DYNAMIC_WORKFLOW_MODE_ENV];
+   // 打包态标记只由 Main 权威下发，绝不接受 shell 继承伪造（#106）。
+-  delete inheritedEnv[ZCODE_DESKTOP_PACKAGED_ENV_KEY];
++  delete inheritedEnv[ZCODIUM_DESKTOP_PACKAGED_ENV_KEY];
+ 
+   return {
+     ...inheritedEnv,
+     // ZCode 运行时不再使用 NODE_ENV；它会被用户 shell、包管理器和测试框架复用。
+-    // 这里显式下发 ZCODE_RUNTIME_ENV，并在继承环境里清掉 NODE_ENV，避免 host/agent/Bash 被污染。
+-    [ZCODE_RUNTIME_ENV_KEY]: resolveHostProcessNodeEnv(),
+-    ...(packagedDesktop ? { [ZCODE_DESKTOP_PACKAGED_ENV_KEY]: "1" } : {}),
++    // 这里显式下发 ZCODIUM_RUNTIME_ENV，并在继承环境里清掉 NODE_ENV，避免 host/agent/Bash 被污染。
++    [ZCODIUM_RUNTIME_ENV_KEY]: resolveHostProcessNodeEnv(),
++    ...(packagedDesktop ? { [ZCODIUM_DESKTOP_PACKAGED_ENV_KEY]: "1" } : {}),
+     // 显式注入编译期产品身份，保证主进程与 host 的身份语义一致；地址独立解析。
+     // inheritedEnv 从 .env 通用变量补齐 ZCode/ZAI 链接，未覆盖时统一使用线上默认值。
+-    ZCODE_ENV,
++    ZCODIUM_ENV,
+     // Preview 与生产版共享任务、配置和凭据，但不同版本的 Helper 不能互相覆盖或触发降级保护。
+-    // 只隔离 computer-use 下的运行组件，不改写 ZCODE_HOME / ZCODE_DATA_BASE_DIR 业务数据根。
+-    ...(isPreviewPackagedRuntime ? { ZCODE_CUA_HELPER_INSTALL_VARIANT: "preview" } : {}),
++    // 只隔离 computer-use 下的运行组件，不改写 ZCODIUM_HOME / ZCODIUM_DATA_BASE_DIR 业务数据根。
++    ...(isPreviewPackagedRuntime ? { ZCODIUM_CUA_HELPER_INSTALL_VARIANT: "preview" } : {}),
+     // Dynamic Workflow 灰度的本地覆盖：Main 决策后写入，production 包为空对象（继承值已在上面删除）。
+     ...dynamicWorkflowModeHostEnv,
+     // 模型请求默认 header 由 agent 进程构造，过去只继承 shell env 导致桌面启动时拿不到 app 版本。
+     // 这里从 main 进程显式下发，agent 子进程继承 host env 后即可稳定写入请求 header。
+-    [ZCODE_APP_VERSION_ENV]: ZCODE_VERSION,
++    [ZCODIUM_APP_VERSION_ENV]: ZCODIUM_VERSION,
+     // Telemetry 的构建身份必须来自 Desktop 编译期元数据，不能让 Agent 在运行时读取
+     // 工作树或根据安装路径猜测；否则同一产品版本的不同修复包无法在 ARMS 中区分。
+-    [ZCODE_BUILD_COMMIT_ID_ENV]: ZCODE_COMMIT,
+-    ...(dataBaseDir !== homedir() ? { ZCODE_DATA_BASE_DIR: dataBaseDir } : {}),
+-    ...(windowsAppInstallDir ? { [ZCODE_WINDOWS_APP_INSTALL_DIR_ENV]: windowsAppInstallDir } : {}),
++    [ZCODIUM_BUILD_COMMIT_ID_ENV]: ZCODIUM_COMMIT,
++    ...(dataBaseDir !== homedir() ? { ZCODIUM_DATA_BASE_DIR: dataBaseDir } : {}),
++    ...(windowsAppInstallDir
++      ? { [ZCODIUM_WINDOWS_APP_INSTALL_DIR_ENV]: windowsAppInstallDir }
++      : {}),
+     ...(bundledCuaHelperAppPath
+-      ? { [ZCODE_CUA_BUNDLED_HELPER_APP_PATH_ENV]: bundledCuaHelperAppPath }
++      ? { [ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH_ENV]: bundledCuaHelperAppPath }
+       : {}),
+     ...(resolvedGlmBinaryPath ? { GLM_BINARY_PATH: resolvedGlmBinaryPath } : {}),
+-    ...(resolvedLarkCliBinaryPath ? { ZCODE_LARK_CLI_BINARY: resolvedLarkCliBinaryPath } : {}),
++    ...(resolvedLarkCliBinaryPath ? { ZCODIUM_LARK_CLI_BINARY: resolvedLarkCliBinaryPath } : {}),
+   };
+ }
+diff --git a/packages/desktop/src/main/exportLogs.ts b/packages/desktop/src/main/exportLogs.ts
+index 1c6dbebb..f7a55d41 100644
+--- a/packages/desktop/src/main/exportLogs.ts
++++ b/packages/desktop/src/main/exportLogs.ts
+@@ -766,7 +766,7 @@ function shouldApplyLogExportRetention(archivePath: string): boolean {
+   const normalizedArchivePath = normalizeArchivePath(archivePath);
+   if (
+     normalizedArchivePath.startsWith("logs/") ||
+-    normalizedArchivePath.startsWith(".zcode/cli/log/")
++    normalizedArchivePath.startsWith(".zcodium/cli/log/")
+   ) {
+     return true;
+   }
+@@ -1153,26 +1153,26 @@ export async function createFeedbackLogArchiveFromExportLogs(
+     sources: [
+       {
+         directory: getCliMemoryDiagnosticsDir(),
+-        archivePrefix: ".zcode/cli/memory-diagnostics",
++        archivePrefix: ".zcodium/cli/memory-diagnostics",
+         contentPolicy: "cli-memory",
+         onlyCurrentDay: false,
+       },
+       { directory: join(sourceDir, "logs"), archivePrefix: "logs" },
+-      { directory: getZCodeCliLogDir(), archivePrefix: ".zcode/cli/log" },
++      { directory: getZCodeCliLogDir(), archivePrefix: ".zcodium/cli/log" },
+       {
+         directory: getZCodeCliDir(),
+-        archivePrefix: ".zcode/cli",
++        archivePrefix: ".zcodium/cli",
+         includeFileNames: ["config.json"],
+         onlyCurrentDay: false,
+         contentPolicy: "cli-config",
+       },
+       {
+         directory: join(getZCodeCliDir(), "rollout"),
+-        archivePrefix: ".zcode/cli/rollout",
++        archivePrefix: ".zcodium/cli/rollout",
+       },
+       {
+         directory: getCuaHelperRunDir(),
+-        archivePrefix: ".zcode/computer-use/run",
++        archivePrefix: ".zcodium/computer-use/run",
+         exitLogsOnly: true,
+       },
+     ],
+diff --git a/packages/desktop/test/desktopDeepLinkUrl.test.pending.ts b/packages/desktop/test/desktopDeepLinkUrl.test.pending.ts
+index bedeffd1..cad3e37c 100644
+--- a/packages/desktop/test/desktopDeepLinkUrl.test.pending.ts
++++ b/packages/desktop/test/desktopDeepLinkUrl.test.pending.ts
+@@ -4,12 +4,12 @@ describe("desktop deep link url helpers", () => {
+   it("recognizes only the unified OAuth callback url", async () => {
+     const { isOAuthCallbackUrl } = await import("../src/main/desktopDeepLinkUrl.js");
+ 
+-    expect(isOAuthCallbackUrl(new URL("zcode://oauth/callback?code=1&state=s"))).toBe(true);
+-    expect(isOAuthCallbackUrl(new URL("zcode://bigmodel-auth/callback?authCode=1&state=s"))).toBe(
++    expect(isOAuthCallbackUrl(new URL("zcodium://oauth/callback?code=1&state=s"))).toBe(true);
++    expect(isOAuthCallbackUrl(new URL("zcodium://bigmodel-auth/callback?authCode=1&state=s"))).toBe(
+       false,
+     );
+-    expect(isOAuthCallbackUrl(new URL("zcode://zai-auth/callback?code=1&state=s"))).toBe(false);
+-    expect(isOAuthCallbackUrl(new URL("zcode://oauth/other?code=1&state=s"))).toBe(false);
++    expect(isOAuthCallbackUrl(new URL("zcodium://zai-auth/callback?code=1&state=s"))).toBe(false);
++    expect(isOAuthCallbackUrl(new URL("zcodium://oauth/other?code=1&state=s"))).toBe(false);
+     expect(isOAuthCallbackUrl(new URL("https://oauth/callback?code=1&state=s"))).toBe(false);
+   });
+ 
+@@ -17,41 +17,41 @@ describe("desktop deep link url helpers", () => {
+     const { isOAuthCallbackUrl, isPaymentCallbackUrl } =
+       await import("../src/main/desktopDeepLinkUrl.js");
+ 
+-    expect(isOAuthCallbackUrl(new URL("zcode:/oauth/callback?code=1&state=s"))).toBe(true);
+-    expect(isOAuthCallbackUrl(new URL("zcode:oauth/callback?code=1&state=s"))).toBe(true);
+-    expect(isPaymentCallbackUrl(new URL("zcode:/payment/callback?status=return"))).toBe(true);
+-    expect(isPaymentCallbackUrl(new URL("zcode:payment/callback?status=cancel"))).toBe(true);
++    expect(isOAuthCallbackUrl(new URL("zcodium:/oauth/callback?code=1&state=s"))).toBe(true);
++    expect(isOAuthCallbackUrl(new URL("zcodium:oauth/callback?code=1&state=s"))).toBe(true);
++    expect(isPaymentCallbackUrl(new URL("zcodium:/payment/callback?status=return"))).toBe(true);
++    expect(isPaymentCallbackUrl(new URL("zcodium:payment/callback?status=cancel"))).toBe(true);
+   });
+ 
+   it("recognizes payment callback urls separately from OAuth", async () => {
+     const { isOAuthCallbackUrl, isPaymentCallbackUrl } =
+       await import("../src/main/desktopDeepLinkUrl.js");
+ 
+-    const paymentUrl = new URL("zcode://payment/callback?provider=zai&channel=paypal");
++    const paymentUrl = new URL("zcodium://payment/callback?provider=zai&channel=paypal");
+     expect(isPaymentCallbackUrl(paymentUrl)).toBe(true);
+     expect(isOAuthCallbackUrl(paymentUrl)).toBe(false);
+-    expect(isPaymentCallbackUrl(new URL("zcode://payment/other"))).toBe(false);
++    expect(isPaymentCallbackUrl(new URL("zcodium://payment/other"))).toBe(false);
+   });
+ 
+   it("recognizes workspace open urls and extracts the encoded folder path", async () => {
+     const { extractWorkspaceOpenPath, isWorkspaceOpenUrl } =
+       await import("../src/main/desktopDeepLinkUrl.js");
+ 
+-    const workspaceUrl = new URL("zcode://workspace/open?path=%2FUsers%2Fdemo%2FProject%20A%26B");
++    const workspaceUrl = new URL("zcodium://workspace/open?path=%2FUsers%2Fdemo%2FProject%20A%26B");
+     expect(isWorkspaceOpenUrl(workspaceUrl)).toBe(true);
+     expect(extractWorkspaceOpenPath(workspaceUrl)).toBe("/Users/demo/Project A&B");
+-    expect(isWorkspaceOpenUrl(new URL("zcode://workspace/other?path=%2Ftmp"))).toBe(false);
+-    expect(extractWorkspaceOpenPath(new URL("zcode://workspace/open"))).toBeNull();
++    expect(isWorkspaceOpenUrl(new URL("zcodium://workspace/other?path=%2Ftmp"))).toBe(false);
++    expect(extractWorkspaceOpenPath(new URL("zcodium://workspace/open"))).toBeNull();
+   });
+ 
+   it("只接受不含额外敏感参数的 share import code", async () => {
+     const { extractShareImportCode, isShareImportUrl } =
+       await import("../src/main/desktopDeepLinkUrl.js");
+-    const valid = new URL("zcode://share/import?code=abc_DEF-123");
++    const valid = new URL("zcodium://share/import?code=abc_DEF-123");
+     expect(isShareImportUrl(valid)).toBe(true);
+     expect(extractShareImportCode(valid)).toBe("abc_DEF-123");
+-    expect(extractShareImportCode(new URL("zcode://share/import"))).toBeNull();
+-    expect(extractShareImportCode(new URL("zcode://share/import?code=bad%2Fcode"))).toBeNull();
++    expect(extractShareImportCode(new URL("zcodium://share/import"))).toBeNull();
++    expect(extractShareImportCode(new URL("zcodium://share/import?code=bad%2Fcode"))).toBeNull();
+     expect(isShareImportUrl(new URL("https://share/import?code=abc"))).toBe(false);
+   });
+ 
+@@ -59,46 +59,53 @@ describe("desktop deep link url helpers", () => {
+     const { extractDeepLinkUrlFromArgs } = await import("../src/main/desktopDeepLinkUrl.js");
+ 
+     expect(
+-      extractDeepLinkUrlFromArgs(["/opt/ZCode/zcode", "zcode://oauth/callback?code=1&state=s"]),
+-    ).toBe("zcode://oauth/callback?code=1&state=s");
++      extractDeepLinkUrlFromArgs(["/opt/ZCode/zcode", "zcodium://oauth/callback?code=1&state=s"]),
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
+     expect(
+       extractDeepLinkUrlFromArgs([
+         "/opt/ZCode/zcode",
+-        "--open-url=zcode://oauth/callback?code=1&state=s",
++        "--open-url=zcodium://oauth/callback?code=1&state=s",
+       ]),
+-    ).toBe("zcode://oauth/callback?code=1&state=s");
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
+     expect(
+       extractDeepLinkUrlFromArgs([
+         "/opt/ZCode/zcode",
+         "zcode%3A%2F%2Foauth%2Fcallback%3Fcode%3D1%26state%3Ds",
+       ]),
+-    ).toBe("zcode://oauth/callback?code=1&state=s");
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
+     expect(
+       extractDeepLinkUrlFromArgs([
+         "/opt/ZCode/zcode",
+         "zcode%253A%252F%252Foauth%252Fcallback%253Fcode%253D1%2526state%253Ds",
+       ]),
+-    ).toBe("zcode://oauth/callback?code=1&state=s");
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
+     expect(
+-      extractDeepLinkUrlFromArgs(["/opt/ZCode/zcode", "zcode://oauth/callback?code=1", "&state=s"]),
+-    ).toBe("zcode://oauth/callback?code=1&state=s");
++      extractDeepLinkUrlFromArgs([
++        "/opt/ZCode/zcode",
++        "zcodium://oauth/callback?code=1",
++        "&state=s",
++      ]),
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
+     expect(
+-      extractDeepLinkUrlFromArgs(["/opt/ZCode/zcode", "zcode://oauth/callback?code=1&amp;state=s"]),
+-    ).toBe("zcode://oauth/callback?code=1&state=s");
++      extractDeepLinkUrlFromArgs([
++        "/opt/ZCode/zcode",
++        "zcodium://oauth/callback?code=1&amp;state=s",
++      ]),
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
+     expect(
+       extractDeepLinkUrlFromArgs([
+         "/opt/ZCode/zcode",
+-        "zcode://payment/callback?provider=zai",
++        "zcodium://payment/callback?provider=zai",
+         "&channel=paypal",
+         "&status=return",
+       ]),
+-    ).toBe("zcode://payment/callback?provider=zai&channel=paypal&status=return");
++    ).toBe("zcodium://payment/callback?provider=zai&channel=paypal&status=return");
+     expect(
+       extractDeepLinkUrlFromArgs([
+         "/Applications/ZCode.app/Contents/MacOS/ZCode",
+-        "zcode://workspace/open?path=%2FUsers%2Fdemo%2FProject%2520A",
++        "zcodium://workspace/open?path=%2FUsers%2Fdemo%2FProject%2520A",
+       ]),
+-    ).toBe("zcode://workspace/open?path=%2FUsers%2Fdemo%2FProject%2520A");
++    ).toBe("zcodium://workspace/open?path=%2FUsers%2Fdemo%2FProject%2520A");
+   });
+ 
+   it("returns null when argv does not contain a deep link", async () => {
+@@ -144,7 +151,7 @@ describe("desktop deep link url helpers", () => {
+     ]);
+ 
+     expect(extractDeepLinkUrlFromSingleInstanceData(additionalData)).toBe(
+-      "zcode://oauth/callback?code=1&state=s",
++      "zcodium://oauth/callback?code=1&state=s",
+     );
+     expect(extractOpenWorkspacePathFromSingleInstanceData(additionalData)).toBe(
+       "C:\\Users\\demo\\Project A",
+diff --git a/packages/desktop/test/desktopProductIdentity.test.pending.ts b/packages/desktop/test/desktopProductIdentity.test.pending.ts
+index 752d6875..b42ce8d2 100644
+--- a/packages/desktop/test/desktopProductIdentity.test.pending.ts
++++ b/packages/desktop/test/desktopProductIdentity.test.pending.ts
+@@ -22,86 +22,86 @@ describe("desktop product identity", () => {
+     expect(lock.packages[""].version).toBe(version);
+   });
+ 
+-  it("ZCODE_ENV=test 使用可与生产版并排安装的 Preview 身份", () => {
+-    expect(resolveDesktopProductIdentity({ ZCODE_ENV: "test" })).toEqual({
++  it("ZCODIUM_ENV=test 使用可与生产版并排安装的 Preview 身份", () => {
++    expect(resolveDesktopProductIdentity({ ZCODIUM_ENV: "test" })).toEqual({
+       flavor: "preview",
+-      appId: "dev.zcode.app.preview",
+-      productName: "ZCode Preview",
+-      linuxExecutableName: "zcode-preview",
+-      linuxPackageName: "zcode-preview",
++      appId: "dev.zcodium.app.preview",
++      productName: "ZCodium Preview",
++      linuxExecutableName: "zcodium-preview",
++      linuxPackageName: "zcodium-preview",
+       cuaHelperInstallVariant: "preview",
+     });
+   });
+ 
+-  it("ZCODE_PREVIEW_IDENTITY=1 让生产后端的构建改用 Preview 身份", () => {
++  it("ZCODIUM_PREVIEW_IDENTITY=1 让生产后端的构建改用 Preview 身份", () => {
+     // 身份与后端环境分轴：同一份 Preview 身份既可以连测试后端，也可以连生产后端。
+     for (const flag of ["1", " 1 "]) {
+-      const env = { ZCODE_ENV: "production", ZCODE_PREVIEW_IDENTITY: flag };
++      const env = { ZCODIUM_ENV: "production", ZCODIUM_PREVIEW_IDENTITY: flag };
+       expect(resolveDesktopProductFlavor(env)).toBe("preview");
+       expect(resolveDesktopProductIdentity(env)).toBe(desktopProductIdentities.preview);
+     }
+     for (const flag of ["", "0"]) {
+-      const env = { ZCODE_ENV: "production", ZCODE_PREVIEW_IDENTITY: flag };
++      const env = { ZCODIUM_ENV: "production", ZCODIUM_PREVIEW_IDENTITY: flag };
+       expect(resolveDesktopProductFlavor(env)).toBe("production");
+     }
+   });
+ 
+   it("开关只认 1/0：其它拼写在构建期直接失败，不能在路由层漏匹配却在脚本层开启", () => {
+     // CI workflow 规则与 release 门做 == "1" 精确比较；若脚本层再接受 true/yes/on，
+-    // `ZCODE_PREVIEW_IDENTITY=true` 会落入 @electron/dev 生产验收目录却打出 Preview 身份包。
++    // `ZCODIUM_PREVIEW_IDENTITY=true` 会落入 @electron/dev 生产验收目录却打出 Preview 身份包。
+     for (const flag of ["true", "yes", "on", "false", "no", "off", "2"]) {
+       expect(() =>
+-        resolveDesktopProductFlavor({ ZCODE_ENV: "production", ZCODE_PREVIEW_IDENTITY: flag }),
++        resolveDesktopProductFlavor({ ZCODIUM_ENV: "production", ZCODIUM_PREVIEW_IDENTITY: flag }),
+       ).toThrow(/expected 1 or 0/);
+     }
+   });
+ 
+-  it("测试后端永远是 Preview 身份，开关无法把它变成正式 ZCode", () => {
+-    expect(resolveDesktopProductFlavor({ ZCODE_ENV: "test", ZCODE_PREVIEW_IDENTITY: "0" })).toBe(
+-      "preview",
+-    );
+-    expect(resolveDesktopProductFlavor({ ZCODE_ENV: "test", ZCODE_PREVIEW_IDENTITY: "1" })).toBe(
+-      "preview",
+-    );
++  it("测试后端永远是 Preview 身份，开关无法把它变成正式 ZCodium", () => {
++    expect(
++      resolveDesktopProductFlavor({ ZCODIUM_ENV: "test", ZCODIUM_PREVIEW_IDENTITY: "0" }),
++    ).toBe("preview");
++    expect(
++      resolveDesktopProductFlavor({ ZCODIUM_ENV: "test", ZCODIUM_PREVIEW_IDENTITY: "1" }),
++    ).toBe("preview");
+   });
+ 
+   it("产物后缀只标记后端环境，生产后端的 Preview 包靠 productName 区分", () => {
+-    expect(resolveDesktopArtifactSuffix({ ZCODE_ENV: "test" })).toBe("_TEST");
+-    expect(resolveDesktopArtifactSuffix({ ZCODE_ENV: "production" })).toBe("");
++    expect(resolveDesktopArtifactSuffix({ ZCODIUM_ENV: "test" })).toBe("_TEST");
++    expect(resolveDesktopArtifactSuffix({ ZCODIUM_ENV: "production" })).toBe("");
+     expect(
+-      resolveDesktopArtifactSuffix({ ZCODE_ENV: "production", ZCODE_PREVIEW_IDENTITY: "1" }),
++      resolveDesktopArtifactSuffix({ ZCODIUM_ENV: "production", ZCODIUM_PREVIEW_IDENTITY: "1" }),
+     ).toBe("");
+     expect(resolveDesktopArtifactSuffix({})).toBe("_TEST");
+   });
+ 
+-  it("ZCODE_ENV=production 完整保留正式包身份", () => {
+-    expect(resolveDesktopProductIdentity({ ZCODE_ENV: "production" })).toBe(
++  it("ZCODIUM_ENV=production 完整保留正式包身份", () => {
++    expect(resolveDesktopProductIdentity({ ZCODIUM_ENV: "production" })).toBe(
+       desktopProductIdentities.production,
+     );
+     expect(desktopProductIdentities.production).toEqual({
+       flavor: "production",
+-      appId: "dev.zcode.app",
+-      productName: "ZCode",
+-      linuxExecutableName: "zcode",
+-      linuxPackageName: "zcode",
++      appId: "dev.zcodium.app",
++      productName: "ZCodium",
++      linuxExecutableName: "zcodium",
++      linuxPackageName: "zcodium",
+       cuaHelperInstallVariant: null,
+     });
+   });
+ 
+   it("未注入或未知环境时不应误生成正式安装身份", () => {
+     expect(resolveDesktopProductIdentity({}).flavor).toBe("preview");
+-    expect(resolveDesktopProductIdentity({ ZCODE_ENV: "staging" }).flavor).toBe("preview");
++    expect(resolveDesktopProductIdentity({ ZCODIUM_ENV: "staging" }).flavor).toBe("preview");
+   });
+ 
+   it("打包态 Windows AUMID 必须和 NSIS appId 保持一致", () => {
+-    expect(resolveWindowsAppUserModelId({ ZCODE_ENV: "production" })).toBe(
++    expect(resolveWindowsAppUserModelId({ ZCODIUM_ENV: "production" })).toBe(
+       desktopProductIdentities.production.appId,
+     );
+-    expect(resolveWindowsAppUserModelId({ ZCODE_ENV: "test" })).toBe(
++    expect(resolveWindowsAppUserModelId({ ZCODIUM_ENV: "test" })).toBe(
+       desktopProductIdentities.preview.appId,
+     );
+     expect(
+-      resolveWindowsAppUserModelId({ ZCODE_ENV: "production", ZCODE_PREVIEW_IDENTITY: "1" }),
++      resolveWindowsAppUserModelId({ ZCODIUM_ENV: "production", ZCODIUM_PREVIEW_IDENTITY: "1" }),
+     ).toBe(desktopProductIdentities.preview.appId);
+     // 主进程按编译期 flavor 取 AUMID，不依赖安装后机器上的环境变量。
+     expect(resolveWindowsAppUserModelIdForFlavor("preview")).toBe(
+diff --git a/packages/desktop/test/desktopRuntimeEnv.test.ts b/packages/desktop/test/desktopRuntimeEnv.test.ts
+index 70a23701..eff00cd5 100644
+--- a/packages/desktop/test/desktopRuntimeEnv.test.ts
++++ b/packages/desktop/test/desktopRuntimeEnv.test.ts
+@@ -16,7 +16,7 @@ const appMock = {
+   getPath: vi.fn((name: string) => `/mock/${name}`),
+ };
+ 
+-// 编译期常量 ZCODE_PRODUCT_FLAVOR 决定 isPreviewPackagedRuntime；Dynamic Workflow 灰度的
++// 编译期常量 ZCODIUM_PRODUCT_FLAVOR 决定 isPreviewPackagedRuntime；Dynamic Workflow 灰度的
+ // 「打包 production」档位必须能与 preview 区分，因此这里改成可切换的持有者，默认仍是 preview。
+ const productFlavorMock = { value: "preview" as string };
+ 
+@@ -26,39 +26,39 @@ vi.mock("electron", () => ({
+ 
+ vi.mock("@zcode/shared", async (importOriginal) => ({
+   ...(await importOriginal<typeof import("@zcode/shared")>()),
+-  ZCODE_APP_VERSION_ENV: "ZCODE_APP_VERSION",
+-  ZCODE_BUILD_COMMIT_ID_ENV: "ZCODE_BUILD_COMMIT_ID",
+-  ZCODE_RUNTIME_ENV_KEY: "ZCODE_RUNTIME_ENV",
+-  ZCODE_TOOL_ENV_PASSTHROUGH_ENV_KEY: "ZCODE_TOOL_ENV_PASSTHROUGH_JSON",
+-  ZCODE_AGENT_RUNTIME: {
++  ZCODIUM_APP_VERSION_ENV: "ZCODIUM_APP_VERSION",
++  ZCODIUM_BUILD_COMMIT_ID_ENV: "ZCODIUM_BUILD_COMMIT_ID",
++  ZCODIUM_RUNTIME_ENV_KEY: "ZCODIUM_RUNTIME_ENV",
++  ZCODIUM_TOOL_ENV_PASSTHROUGH_ENV_KEY: "ZCODIUM_TOOL_ENV_PASSTHROUGH_JSON",
++  ZCODIUM_AGENT_RUNTIME: {
+     binaryKind: "native-binary",
+     binaryEnvVar: "GLM_BINARY_PATH",
+     bundledResourceDir: "glm",
+     version: "0.0.0-test",
+     spawnArgs: ["app-server", "--stdio"],
+-    nativeConfigDir: ".zcode/cli",
++    nativeConfigDir: ".zcodium/cli",
+     nativeConfigFileName: "config.json",
+     missingBinaryMessage: "[ZCode Agent] missing test binary",
+     resolveEntrySegments: (platform: string) => [
+       platform === "win32" ? "zcode-agent.exe" : "zcode-agent",
+     ],
+   },
+-  ZCODE_ENV: "test",
+-  get ZCODE_PRODUCT_FLAVOR() {
++  ZCODIUM_ENV: "test",
++  get ZCODIUM_PRODUCT_FLAVOR() {
+     return productFlavorMock.value;
+   },
+-  ZCODE_DYNAMIC_WORKFLOW_MODE_ENV: "ZCODE_DYNAMIC_WORKFLOW_MODE",
++  ZCODIUM_DYNAMIC_WORKFLOW_MODE_ENV: "ZCODIUM_DYNAMIC_WORKFLOW_MODE",
+   normalizeDynamicWorkflowMode: (value: unknown) => {
+     if (typeof value !== "string") return undefined;
+     const trimmed = value.trim();
+     return ["disabled", "onDemand", "alwaysOn"].includes(trimmed) ? trimmed : undefined;
+   },
+-  ZCODE_COMMIT: "commit-test",
+-  ZCODE_VERSION: "0.0.0-test",
+-  DEFAULT_ZCODE_ENDPOINT_ORIGIN: "https://zcode.z.ai",
+-  TEST_ZCODE_ENDPOINT_ORIGIN: "https://zcode.z.ai",
++  ZCODIUM_COMMIT: "commit-test",
++  ZCODIUM_VERSION: "0.0.0-test",
++  DEFAULT_ZCODIUM_ENDPOINT_ORIGIN: "https://zcode.z.ai",
++  TEST_ZCODIUM_ENDPOINT_ORIGIN: "https://zcode.z.ai",
+   resolveRuntimeZCodeEndpointOrigin: (env: Record<string, string | undefined>) =>
+-    env.ZCODE_BASE_URL ?? env.ZCODE_TEST_BASE_URL ?? "https://zcode.z.ai",
++    env.ZCODIUM_BASE_URL ?? env.ZCODIUM_TEST_BASE_URL ?? "https://zcode.z.ai",
+   resolveZaiOAuthOrigin: (env: Record<string, string | undefined>) =>
+     env.ZAI_OAUTH_ORIGIN ?? env.ZAI_TEST_OAUTH_ORIGIN ?? "https://chat.z.ai",
+   resolveZaiBusinessBaseUrl: (env: Record<string, string | undefined>) =>
+@@ -87,8 +87,8 @@ vi.mock("@zcode/shared", async (importOriginal) => ({
+         value == null ||
+         sanitizedKeys.has(key.toUpperCase()) ||
+         key.toUpperCase().startsWith("OTEL_") ||
+-        key.toUpperCase().startsWith("ZCODE_TELEMETRY_") ||
+-        key.toUpperCase() === "ZCODE_MODEL_TELEMETRY_ENABLED" ||
++        key.toUpperCase().startsWith("ZCODIUM_TELEMETRY_") ||
++        key.toUpperCase() === "ZCODIUM_MODEL_TELEMETRY_ENABLED" ||
+         /^(npm_config|yarn|pnpm)_(http_proxy|https_proxy|proxy|all_proxy|no_proxy|cafile|ca)$/i.test(
+           key,
+         )
+@@ -106,8 +106,8 @@ vi.mock("@zcode/shared", async (importOriginal) => ({
+         return (
+           value != null &&
+           (upperKey.startsWith("OTEL_") ||
+-            upperKey.startsWith("ZCODE_TELEMETRY_") ||
+-            upperKey === "ZCODE_MODEL_TELEMETRY_ENABLED")
++            upperKey.startsWith("ZCODIUM_TELEMETRY_") ||
++            upperKey === "ZCODIUM_MODEL_TELEMETRY_ENABLED")
+         );
+       }),
+     ),
+@@ -138,7 +138,7 @@ vi.mock("@zcode/shared", async (importOriginal) => ({
+       }
+     }
+     return Object.keys(captured).length > 0
+-      ? { ZCODE_TOOL_ENV_PASSTHROUGH_JSON: JSON.stringify(captured) }
++      ? { ZCODIUM_TOOL_ENV_PASSTHROUGH_JSON: JSON.stringify(captured) }
+       : {};
+   },
+ }));
+@@ -146,29 +146,29 @@ vi.mock("@zcode/shared", async (importOriginal) => ({
+ vi.mock("@zcode/services/node", () => ({
+   getAppConfigDir: vi.fn(() => "/mock/config"),
+   getDataBaseDir: vi.fn(() => "/mock/db"),
+-  ZCODE_CUA_BUNDLED_HELPER_APP_PATH_ENV: "ZCODE_CUA_BUNDLED_HELPER_APP_PATH",
+-  ZCODE_WINDOWS_APP_INSTALL_DIR_ENV: "ZCODE_WINDOWS_APP_INSTALL_DIR",
++  ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH_ENV: "ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH",
++  ZCODIUM_WINDOWS_APP_INSTALL_DIR_ENV: "ZCODIUM_WINDOWS_APP_INSTALL_DIR",
+ }));
+ 
+-const originalUseCdnSwitch = process.env["ZCODE_DEV_REMOTE_ASSET_USE_CDN"];
+-const originalCdnBaseUrl = process.env["ZCODE_REMOTE_ASSET_CDN_BASE_URL"];
+-const originalRemoteAssetCacheDir = process.env["ZCODE_REMOTE_ASSET_CACHE_DIR"];
++const originalUseCdnSwitch = process.env["ZCODIUM_DEV_REMOTE_ASSET_USE_CDN"];
++const originalCdnBaseUrl = process.env["ZCODIUM_REMOTE_ASSET_CDN_BASE_URL"];
++const originalRemoteAssetCacheDir = process.env["ZCODIUM_REMOTE_ASSET_CACHE_DIR"];
+ const originalNodeNoWarnings = process.env["NODE_NO_WARNINGS"];
+ const originalNodeEnv = process.env["NODE_ENV"];
+-const originalZCodeRuntimeEnv = process.env["ZCODE_RUNTIME_ENV"];
++const originalZCodeRuntimeEnv = process.env["ZCODIUM_RUNTIME_ENV"];
+ const originalGlmBinaryPath = process.env["GLM_BINARY_PATH"];
+-const originalZCodeBaseUrl = process.env["ZCODE_BASE_URL"];
+-const originalZCodeEndpointOrigin = process.env["ZCODE_ENDPOINT_ORIGIN"];
+-const originalDynamicWorkflowMode = process.env["ZCODE_DYNAMIC_WORKFLOW_MODE"];
++const originalZCodeBaseUrl = process.env["ZCODIUM_BASE_URL"];
++const originalZCodeEndpointOrigin = process.env["ZCODIUM_ENDPOINT_ORIGIN"];
++const originalDynamicWorkflowMode = process.env["ZCODIUM_DYNAMIC_WORKFLOW_MODE"];
+ const originalZaiOAuthOrigin = process.env["ZAI_OAUTH_ORIGIN"];
+ const originalZaiBusinessBaseUrl = process.env["ZAI_BUSINESS_BASE_URL"];
+ const originalZaiOAuthClientId = process.env["ZAI_OAUTH_CLIENT_ID"];
+-const originalDesktopApplicationName = process.env["ZCODE_DESKTOP_APPLICATION_NAME"];
+-const originalDesktopHomeDir = process.env["ZCODE_DESKTOP_HOME_DIR"];
+-const originalDesktopUserDataDir = process.env["ZCODE_DESKTOP_USER_DATA_DIR"];
+-const originalDesktopSessionDataDir = process.env["ZCODE_DESKTOP_SESSION_DATA_DIR"];
++const originalDesktopApplicationName = process.env["ZCODIUM_DESKTOP_APPLICATION_NAME"];
++const originalDesktopHomeDir = process.env["ZCODIUM_DESKTOP_HOME_DIR"];
++const originalDesktopUserDataDir = process.env["ZCODIUM_DESKTOP_USER_DATA_DIR"];
++const originalDesktopSessionDataDir = process.env["ZCODIUM_DESKTOP_SESSION_DATA_DIR"];
+ const originalDesktopUseElectronDefaultUserData =
+-  process.env["ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"];
++  process.env["ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"];
+ const originalCwd = process.cwd();
+ const originalResourcesPathDescriptor = Object.getOwnPropertyDescriptor(process, "resourcesPath");
+ const createdDirs: string[] = [];
+@@ -182,7 +182,7 @@ function restoreEnvValue(key: string, value: string | undefined) {
+ }
+ 
+ // Bugfix: 开发机 shell（如 ~/.codegeex/mamba profile）常注入 NO_PROXY/SSL_CERT_FILE 等代理证书
+-// 变量，buildHostProcessEnv 会把它们并入 ZCODE_TOOL_ENV_PASSTHROUGH_JSON / telemetry env，
++// 变量，buildHostProcessEnv 会把它们并入 ZCODIUM_TOOL_ENV_PASSTHROUGH_JSON / telemetry env，
+ // 断言随宿主机环境漂移。逐个枚举清单必然漏网，这里按 passthrough/telemetry 捕获口径全量清理并恢复。
+ const AMBIENT_TOOL_PASSTHROUGH_ENV_KEYS = new Set([
+   "HTTP_PROXY",
+@@ -195,7 +195,7 @@ const AMBIENT_TOOL_PASSTHROUGH_ENV_KEYS = new Set([
+   "REQUESTS_CA_BUNDLE",
+   "CURL_CA_BUNDLE",
+   "GIT_SSL_CAINFO",
+-  "ZCODE_MODEL_TELEMETRY_ENABLED",
++  "ZCODIUM_MODEL_TELEMETRY_ENABLED",
+ ]);
+ const AMBIENT_PACKAGE_MANAGER_PROXY_ENV_PATTERN =
+   /^(npm_config|yarn|pnpm)_(http_proxy|https_proxy|proxy|all_proxy|no_proxy|cafile|ca)$/i;
+@@ -205,7 +205,7 @@ function isAmbientHostEnvKey(key: string): boolean {
+   return (
+     AMBIENT_TOOL_PASSTHROUGH_ENV_KEYS.has(upperKey) ||
+     upperKey.startsWith("OTEL_") ||
+-    upperKey.startsWith("ZCODE_TELEMETRY_") ||
++    upperKey.startsWith("ZCODIUM_TELEMETRY_") ||
+     AMBIENT_PACKAGE_MANAGER_PROXY_ENV_PATTERN.test(key)
+   );
+ }
+@@ -266,28 +266,28 @@ describe("desktopRuntimeEnv resolveRemoteAssetDirs", () => {
+     vi.resetModules();
+     appMock.isPackaged = false;
+     appMock.getPath.mockImplementation((name: string) => `/mock/${name}`);
+-    delete process.env["ZCODE_DEV_REMOTE_ASSET_USE_CDN"];
+-    delete process.env["ZCODE_REMOTE_ASSET_CDN_BASE_URL"];
+-    delete process.env["ZCODE_REMOTE_ASSET_CACHE_DIR"];
++    delete process.env["ZCODIUM_DEV_REMOTE_ASSET_USE_CDN"];
++    delete process.env["ZCODIUM_REMOTE_ASSET_CDN_BASE_URL"];
++    delete process.env["ZCODIUM_REMOTE_ASSET_CACHE_DIR"];
+   });
+ 
+   afterAll(() => {
+     if (originalUseCdnSwitch == null) {
+-      delete process.env["ZCODE_DEV_REMOTE_ASSET_USE_CDN"];
++      delete process.env["ZCODIUM_DEV_REMOTE_ASSET_USE_CDN"];
+     } else {
+-      process.env["ZCODE_DEV_REMOTE_ASSET_USE_CDN"] = originalUseCdnSwitch;
++      process.env["ZCODIUM_DEV_REMOTE_ASSET_USE_CDN"] = originalUseCdnSwitch;
+     }
+ 
+     if (originalCdnBaseUrl == null) {
+-      delete process.env["ZCODE_REMOTE_ASSET_CDN_BASE_URL"];
++      delete process.env["ZCODIUM_REMOTE_ASSET_CDN_BASE_URL"];
+     } else {
+-      process.env["ZCODE_REMOTE_ASSET_CDN_BASE_URL"] = originalCdnBaseUrl;
++      process.env["ZCODIUM_REMOTE_ASSET_CDN_BASE_URL"] = originalCdnBaseUrl;
+     }
+ 
+     if (originalRemoteAssetCacheDir == null) {
+-      delete process.env["ZCODE_REMOTE_ASSET_CACHE_DIR"];
++      delete process.env["ZCODIUM_REMOTE_ASSET_CACHE_DIR"];
+     } else {
+-      process.env["ZCODE_REMOTE_ASSET_CACHE_DIR"] = originalRemoteAssetCacheDir;
++      process.env["ZCODIUM_REMOTE_ASSET_CACHE_DIR"] = originalRemoteAssetCacheDir;
+     }
+ 
+     if (originalNodeNoWarnings == null) {
+@@ -337,7 +337,7 @@ describe("desktopRuntimeEnv resolveRemoteAssetDirs", () => {
+     });
+   });
+   it("开发态打开开关后应直接走 CDN", async () => {
+-    process.env["ZCODE_DEV_REMOTE_ASSET_USE_CDN"] = "TRUE";
++    process.env["ZCODIUM_DEV_REMOTE_ASSET_USE_CDN"] = "TRUE";
+     const { resolveRemoteAssetDirs } = await import("../src/main/desktopRuntimeEnv.js");
+     const dirs = resolveRemoteAssetDirs({
+       locale: "en-US",
+@@ -357,8 +357,8 @@ describe("desktopRuntimeEnv resolveRemoteAssetDirs", () => {
+ 
+   it("生产态应始终走 CDN 分支", async () => {
+     appMock.isPackaged = true;
+-    process.env["ZCODE_DEV_REMOTE_ASSET_USE_CDN"] = "0";
+-    process.env["ZCODE_REMOTE_ASSET_CDN_BASE_URL"] = "https://cdn.example.com/releases///";
++    process.env["ZCODIUM_DEV_REMOTE_ASSET_USE_CDN"] = "0";
++    process.env["ZCODIUM_REMOTE_ASSET_CDN_BASE_URL"] = "https://cdn.example.com/releases///";
+     const { resolveRemoteAssetDirs } = await import("../src/main/desktopRuntimeEnv.js");
+     const dirs = resolveRemoteAssetDirs({
+       locale: "zh-CN",
+@@ -374,7 +374,7 @@ describe("desktopRuntimeEnv resolveRemoteAssetDirs", () => {
+ 
+   it("remote asset cache 目录支持环境变量覆盖", async () => {
+     const overrideCacheDir = join(tmpdir(), "zcode-prod-remote-assets-cache");
+-    process.env["ZCODE_REMOTE_ASSET_CACHE_DIR"] = overrideCacheDir;
++    process.env["ZCODIUM_REMOTE_ASSET_CACHE_DIR"] = overrideCacheDir;
+     const { resolveRemoteAssetDirs } = await import("../src/main/desktopRuntimeEnv.js");
+     const dirs = resolveRemoteAssetDirs({
+       locale: "zh-CN",
+@@ -393,7 +393,7 @@ describe("desktopRuntimeEnv resolveRemoteAssetDirs", () => {
+         timeZone: "Asia/Shanghai",
+       },
+       {
+-        ZCODE_REMOTE_ASSET_CACHE_DIR: overrideCacheDir,
++        ZCODIUM_REMOTE_ASSET_CACHE_DIR: overrideCacheDir,
+       },
+     );
+ 
+@@ -409,9 +409,9 @@ describe("desktopRuntimeEnv resolveRemoteAssetDirs", () => {
+         timeZone: "Asia/Shanghai",
+       },
+       {
+-        ZCODE_DEV_REMOTE_ASSET_USE_CDN: "1",
+-        ZCODE_REMOTE_ASSET_CDN_BASE_URL: "https://cdn.example.com/releases///",
+-        ZCODE_REMOTE_ASSET_CACHE_DIR: overrideCacheDir,
++        ZCODIUM_DEV_REMOTE_ASSET_USE_CDN: "1",
++        ZCODIUM_REMOTE_ASSET_CDN_BASE_URL: "https://cdn.example.com/releases///",
++        ZCODIUM_REMOTE_ASSET_CACHE_DIR: overrideCacheDir,
+       },
+     );
+ 
+@@ -429,22 +429,22 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+     appMock.getPath.mockImplementation((name: string) => `/mock/${name}`);
+     delete process.env["NODE_NO_WARNINGS"];
+     delete process.env["NODE_ENV"];
+-    delete process.env["ZCODE_RUNTIME_ENV"];
++    delete process.env["ZCODIUM_RUNTIME_ENV"];
+     deleteAmbientHostEnv();
+     delete process.env["GLM_BINARY_PATH"];
+-    delete process.env["ZCODE_BASE_URL"];
+-    delete process.env["ZCODE_ENDPOINT_ORIGIN"];
+-    delete process.env["ZCODE_DYNAMIC_WORKFLOW_MODE"];
++    delete process.env["ZCODIUM_BASE_URL"];
++    delete process.env["ZCODIUM_ENDPOINT_ORIGIN"];
++    delete process.env["ZCODIUM_DYNAMIC_WORKFLOW_MODE"];
+     productFlavorMock.value = "preview";
+     process.chdir(originalCwd);
+   });
+ 
+   afterAll(() => {
+     restoreEnvValue("NODE_NO_WARNINGS", originalNodeNoWarnings);
+-    restoreEnvValue("ZCODE_DYNAMIC_WORKFLOW_MODE", originalDynamicWorkflowMode);
++    restoreEnvValue("ZCODIUM_DYNAMIC_WORKFLOW_MODE", originalDynamicWorkflowMode);
+     productFlavorMock.value = "preview";
+     restoreEnvValue("NODE_ENV", originalNodeEnv);
+-    restoreEnvValue("ZCODE_RUNTIME_ENV", originalZCodeRuntimeEnv);
++    restoreEnvValue("ZCODIUM_RUNTIME_ENV", originalZCodeRuntimeEnv);
+     deleteAmbientHostEnv();
+     for (const [key, value] of Object.entries(originalAmbientHostEnv)) {
+       process.env[key] = value;
+@@ -455,8 +455,8 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+     } else {
+       process.env["GLM_BINARY_PATH"] = originalGlmBinaryPath;
+     }
+-    restoreEnvValue("ZCODE_BASE_URL", originalZCodeBaseUrl);
+-    restoreEnvValue("ZCODE_ENDPOINT_ORIGIN", originalZCodeEndpointOrigin);
++    restoreEnvValue("ZCODIUM_BASE_URL", originalZCodeBaseUrl);
++    restoreEnvValue("ZCODIUM_ENDPOINT_ORIGIN", originalZCodeEndpointOrigin);
+     restoreEnvValue("ZAI_OAUTH_ORIGIN", originalZaiOAuthOrigin);
+     restoreEnvValue("ZAI_BUSINESS_BASE_URL", originalZaiBusinessBaseUrl);
+     restoreEnvValue("ZAI_OAUTH_CLIENT_ID", originalZaiOAuthClientId);
+@@ -486,8 +486,8 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+ 
+     const env = buildHostProcessEnv({});
+ 
+-    expect(env.ZCODE_APP_VERSION).toBe("0.0.0-test");
+-    expect(env.ZCODE_BUILD_COMMIT_ID).toBe("commit-test");
++    expect(env.ZCODIUM_APP_VERSION).toBe("0.0.0-test");
++    expect(env.ZCODIUM_BUILD_COMMIT_ID).toBe("commit-test");
+   });
+ 
+   it("不向 host 注入 Agent OTLP/遥测配置（审计剥离上报链路）", async () => {
+@@ -496,21 +496,21 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+     const env = buildHostProcessEnv({
+       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://arms.example.com/v1/traces",
+       OTEL_EXPORTER_OTLP_TRACES_HEADERS: "Authorization=secret",
+-      ZCODE_TELEMETRY_USER_ID: "raw-oauth-user",
+-      ZCODE_TELEMETRY_USER_SUBJECT_ID: "spoofed-user-subject",
+-      ZCODE_TELEMETRY_IDENTITY_STATE: "authenticated",
+-      ZCODE_TELEMETRY_DEVICE_MID: "spoofed-device",
+-      ZCODE_TELEMETRY_RUNTIME_SURFACE: "standalone-cli",
++      ZCODIUM_TELEMETRY_USER_ID: "raw-oauth-user",
++      ZCODIUM_TELEMETRY_USER_SUBJECT_ID: "spoofed-user-subject",
++      ZCODIUM_TELEMETRY_IDENTITY_STATE: "authenticated",
++      ZCODIUM_TELEMETRY_DEVICE_MID: "spoofed-device",
++      ZCODIUM_TELEMETRY_RUNTIME_SURFACE: "standalone-cli",
+     });
+ 
+     expect(env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT).toBeUndefined();
+     expect(env.OTEL_EXPORTER_OTLP_TRACES_HEADERS).toBeUndefined();
+-    expect(env.ZCODE_TELEMETRY_USER_ID).toBeUndefined();
+-    expect(env.ZCODE_TELEMETRY_USER_SUBJECT_ID).toBeUndefined();
+-    expect(env.ZCODE_TELEMETRY_IDENTITY_STATE).toBeUndefined();
+-    expect(env.ZCODE_TELEMETRY_DEVICE_MID).toBeUndefined();
+-    expect(env.ZCODE_TELEMETRY_RUNTIME_SURFACE).toBeUndefined();
+-    expect(env.ZCODE_TOOL_ENV_PASSTHROUGH_JSON).toBeUndefined();
++    expect(env.ZCODIUM_TELEMETRY_USER_ID).toBeUndefined();
++    expect(env.ZCODIUM_TELEMETRY_USER_SUBJECT_ID).toBeUndefined();
++    expect(env.ZCODIUM_TELEMETRY_IDENTITY_STATE).toBeUndefined();
++    expect(env.ZCODIUM_TELEMETRY_DEVICE_MID).toBeUndefined();
++    expect(env.ZCODIUM_TELEMETRY_RUNTIME_SURFACE).toBeUndefined();
++    expect(env.ZCODIUM_TOOL_ENV_PASSTHROUGH_JSON).toBeUndefined();
+   });
+ 
+   it("Windows 打包态会从 resourcesPath 推导安装目录供数据目录保护使用", async () => {
+@@ -546,12 +546,12 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+     ).toBeUndefined();
+   });
+ 
+-  it("本地开发态 host 进程显式注入 ZCODE_RUNTIME_ENV=development 且不传 NODE_ENV", async () => {
++  it("本地开发态 host 进程显式注入 ZCODIUM_RUNTIME_ENV=development 且不传 NODE_ENV", async () => {
+     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+     const env = buildHostProcessEnv({});
+ 
+-    expect(env.ZCODE_RUNTIME_ENV).toBe("development");
++    expect(env.ZCODIUM_RUNTIME_ENV).toBe("development");
+     expect(env.NODE_ENV).toBeUndefined();
+   });
+ 
+@@ -565,12 +565,12 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+       const env = buildHostProcessEnv({
+-        ZCODE_HOME: "/tmp/zcode-cua-dev-home",
+-        ZCODE_CUA_PRODUCT_HELPER: "1",
+-        ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
++        ZCODIUM_HOME: "/tmp/zcode-cua-dev-home",
++        ZCODIUM_CUA_PRODUCT_HELPER: "1",
++        ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
+       });
+ 
+-      expect(env.ZCODE_CUA_BUNDLED_HELPER_APP_PATH).toBe(
++      expect(env.ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH).toBe(
+         join("/tmp/zcode-cua-dev-home", "computer-use", "dev", "ZCode Computer Use Dev.app"),
+       );
+     },
+@@ -582,13 +582,13 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+       const env = buildHostProcessEnv({
+-        ZCODE_HOME: "/tmp/zcode-cua-dev-home",
+-        ZCODE_CUA_PRODUCT_HELPER: "1",
+-        ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
+-        ZCODE_CUA_BUNDLED_HELPER_APP_PATH: "/tmp/new-helper/ZCode Computer Use Dev.app",
++        ZCODIUM_HOME: "/tmp/zcode-cua-dev-home",
++        ZCODIUM_CUA_PRODUCT_HELPER: "1",
++        ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
++        ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH: "/tmp/new-helper/ZCode Computer Use Dev.app",
+       });
+ 
+-      expect(env.ZCODE_CUA_BUNDLED_HELPER_APP_PATH).toBe(
++      expect(env.ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH).toBe(
+         "/tmp/new-helper/ZCode Computer Use Dev.app",
+       );
+     },
+@@ -600,19 +600,19 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+       const env = buildHostProcessEnv({
+-        ZCODE_HOME: "/tmp/zcode-cua-dev-home",
+-        ZCODE_CUA_PRODUCT_HELPER: "1",
+-        ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
+-        ZCODE_CUA_BUNDLED_HELPER_APP_PATH: "   ",
++        ZCODIUM_HOME: "/tmp/zcode-cua-dev-home",
++        ZCODIUM_CUA_PRODUCT_HELPER: "1",
++        ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
++        ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH: "   ",
+       });
+ 
+-      expect(env.ZCODE_CUA_BUNDLED_HELPER_APP_PATH).toBe(
++      expect(env.ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH).toBe(
+         join("/tmp/zcode-cua-dev-home", "computer-use", "dev", "ZCode Computer Use Dev.app"),
+       );
+     },
+   );
+ 
+-  it("打包态 host 进程显式注入 ZCODE_RUNTIME_ENV=production 且不传 NODE_ENV", async () => {
++  it("打包态 host 进程显式注入 ZCODIUM_RUNTIME_ENV=production 且不传 NODE_ENV", async () => {
+     appMock.isPackaged = true;
+     Object.defineProperty(process, "resourcesPath", {
+       value: "/mock/resources",
+@@ -621,13 +621,13 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+     const env = buildHostProcessEnv({
+-      ZCODE_CUA_BUNDLED_HELPER_APP_PATH: "/tmp/untrusted-helper.app",
+-      ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
++      ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH: "/tmp/untrusted-helper.app",
++      ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
+     });
+ 
+-    expect(env.ZCODE_RUNTIME_ENV).toBe("production");
++    expect(env.ZCODIUM_RUNTIME_ENV).toBe("production");
+     expect(env.NODE_ENV).toBeUndefined();
+-    expect(env.ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL).toBeUndefined();
++    expect(env.ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL).toBeUndefined();
+   });
+ 
+   it("打包 Preview 不向 Host 注入 storage profile 或精确 CLI 根", async () => {
+@@ -640,9 +640,9 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+ 
+     const env = buildHostProcessEnv({});
+ 
+-    expect(env.ZCODE_STORAGE_PROFILE).toBeUndefined();
+-    expect(env.ZCODE_STORAGE_DIR).toBeUndefined();
+-    expect(env.ZCODE_HOME).toBeUndefined();
++    expect(env.ZCODIUM_STORAGE_PROFILE).toBeUndefined();
++    expect(env.ZCODIUM_STORAGE_DIR).toBeUndefined();
++    expect(env.ZCODIUM_HOME).toBeUndefined();
+   });
+ 
+   it("源码开发态不向 Host 注入独立 storage profile 或精确 CLI 根", async () => {
+@@ -651,14 +651,14 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+ 
+     const env = buildHostProcessEnv({});
+ 
+-    expect(env.ZCODE_STORAGE_PROFILE).toBeUndefined();
+-    expect(env.ZCODE_STORAGE_DIR).toBeUndefined();
+-    expect(env.ZCODE_HOME).toBeUndefined();
++    expect(env.ZCODIUM_STORAGE_PROFILE).toBeUndefined();
++    expect(env.ZCODIUM_STORAGE_DIR).toBeUndefined();
++    expect(env.ZCODIUM_HOME).toBeUndefined();
+   });
+ 
+   // 拆出来的原因：「打包态用 Resources 里的签名 Helper 覆盖外部传入路径」这条断言只在 darwin
+   // 成立（desktopRuntimeEnv.ts:474 非 darwin 直接给 undefined，继承值原样穿透），
+-  // 而同一条用例里的 ZCODE_RUNTIME_ENV / NODE_ENV / ALLOW_UNSIGNED 是跨平台契约，
++  // 而同一条用例里的 ZCODIUM_RUNTIME_ENV / NODE_ENV / ALLOW_UNSIGNED 是跨平台契约，
+   // 整条 skip 会连带丢掉这三条覆盖，所以只把 macOS 专属的那条单独 gate。
+   it.skipIf(process.platform !== "darwin")(
+     "打包态 host 进程用 Resources 里的 Helper 覆盖外部传入的 bundled 路径",
+@@ -671,11 +671,11 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+       const env = buildHostProcessEnv({
+-        ZCODE_CUA_BUNDLED_HELPER_APP_PATH: "/tmp/untrusted-helper.app",
+-        ZCODE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
++        ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH: "/tmp/untrusted-helper.app",
++        ZCODIUM_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1",
+       });
+ 
+-      expect(env.ZCODE_CUA_BUNDLED_HELPER_APP_PATH).toBe(
++      expect(env.ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH).toBe(
+         join("/mock/resources", "cua-helper", "ZCode Computer Use.app"),
+       );
+     },
+@@ -693,14 +693,14 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       NODE_NO_WARNINGS: "1",
+     });
+ 
+-    expect(env.ZCODE_RUNTIME_ENV).toBe("development");
++    expect(env.ZCODIUM_RUNTIME_ENV).toBe("development");
+     expect(env.NODE_ENV).toBeUndefined();
+     expect(env.HTTP_PROXY).toBeUndefined();
+     expect(env.http_proxy).toBeUndefined();
+     expect(env.NODE_EXTRA_CA_CERTS).toBeUndefined();
+     expect(env.NODE_NO_WARNINGS).toBeUndefined();
+     expect(env.npm_config_proxy).toBeUndefined();
+-    expect(JSON.parse(env.ZCODE_TOOL_ENV_PASSTHROUGH_JSON ?? "{}")).toMatchObject({
++    expect(JSON.parse(env.ZCODIUM_TOOL_ENV_PASSTHROUGH_JSON ?? "{}")).toMatchObject({
+       http_proxy: "http://local-proxy:8080",
+       HTTP_PROXY: "http://ambient-proxy:8080",
+       NODE_EXTRA_CA_CERTS: "/tmp/ambient-ca.pem",
+@@ -735,19 +735,19 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+ 
+     const env = loadHostProcessEnvFromLocalFiles();
+ 
+-    expect(env.ZCODE_BASE_URL).toBe("https://zcode.z.ai");
++    expect(env.ZCODIUM_BASE_URL).toBe("https://zcode.z.ai");
+     expect(env.ZAI_OAUTH_ORIGIN).toBe("https://chat.z.ai");
+     expect(env.ZAI_BUSINESS_BASE_URL).toBe("https://api.z.ai");
+     expect(env.ZAI_OAUTH_CLIENT_ID).toBe("client_P8X5CMWmlaRO9gyO-KSqtg");
+   });
+ 
+   it("main 进程 endpoint 临时覆盖优先读取命令行环境变量", async () => {
+-    process.env["ZCODE_ENDPOINT_ORIGIN"] = "http://127.0.0.1:18765";
++    process.env["ZCODIUM_ENDPOINT_ORIGIN"] = "http://127.0.0.1:18765";
+     const { resolveZCodeEndpointEnvBaseOrigin } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+     expect(
+       resolveZCodeEndpointEnvBaseOrigin({
+-        ZCODE_BASE_URL: "https://zcode.z.ai",
++        ZCODIUM_BASE_URL: "https://zcode.z.ai",
+       }),
+     ).toBe("http://127.0.0.1:18765");
+   });
+@@ -758,8 +758,8 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       value: "/mock/resources",
+       configurable: true,
+     });
+-    delete process.env["ZCODE_BASE_URL"];
+-    delete process.env["ZCODE_ENDPOINT_ORIGIN"];
++    delete process.env["ZCODIUM_BASE_URL"];
++    delete process.env["ZCODIUM_ENDPOINT_ORIGIN"];
+     delete process.env["ZAI_OAUTH_ORIGIN"];
+     delete process.env["ZAI_BUSINESS_BASE_URL"];
+     delete process.env["ZAI_OAUTH_CLIENT_ID"];
+@@ -769,16 +769,16 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+ 
+     const env = buildHostProcessEnv(loadHostProcessEnvFromLocalFiles());
+ 
+-    expect(env.ZCODE_ENV).toBe("test");
+-    expect(env.ZCODE_BASE_URL).toBe("https://zcode.z.ai");
++    expect(env.ZCODIUM_ENV).toBe("test");
++    expect(env.ZCODIUM_BASE_URL).toBe("https://zcode.z.ai");
+     expect(env.ZAI_OAUTH_ORIGIN).toBe("https://chat.z.ai");
+     expect(env.ZAI_BUSINESS_BASE_URL).toBe("https://api.z.ai");
+     expect(env.ZAI_OAUTH_CLIENT_ID).toBe("client_P8X5CMWmlaRO9gyO-KSqtg");
+-    expect(env.ZCODE_CUA_HELPER_INSTALL_VARIANT).toBe("preview");
++    expect(env.ZCODIUM_CUA_HELPER_INSTALL_VARIANT).toBe("preview");
+   });
+ 
+   // DWG-05（docs/dynamic-workflow/launch.md「Gray release」）：Main 对
+-  // ZCODE_DYNAMIC_WORKFLOW_MODE 只有「写」和「删」两种动作，先在纯函数上钉住三档语义。
++  // ZCODIUM_DYNAMIC_WORKFLOW_MODE 只有「写」和「删」两种动作，先在纯函数上钉住三档语义。
+   describe("resolveDynamicWorkflowModeHostEnv", () => {
+     it("未打包 dev 透传 shell 里的合法取值", async () => {
+       const { resolveDynamicWorkflowModeHostEnv } =
+@@ -790,7 +790,7 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+           isPackaged: false,
+           isPreview: false,
+         }),
+-      ).toEqual({ ZCODE_DYNAMIC_WORKFLOW_MODE: "disabled" });
++      ).toEqual({ ZCODIUM_DYNAMIC_WORKFLOW_MODE: "disabled" });
+     });
+ 
+     it("未打包 dev 丢弃非法取值和缺省值，而不是转发给 Host", async () => {
+@@ -823,7 +823,7 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+           isPackaged: true,
+           isPreview: true,
+         }),
+-      ).toEqual({ ZCODE_DYNAMIC_WORKFLOW_MODE: "alwaysOn" });
++      ).toEqual({ ZCODIUM_DYNAMIC_WORKFLOW_MODE: "alwaysOn" });
+     });
+ 
+     it("打包 production 永不写入，shell 的合法取值同样无效", async () => {
+@@ -841,17 +841,17 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+   });
+ 
+   it("未打包 dev 的 host env 带上 shell 里的 Dynamic Workflow 覆盖，非法取值则整键消失", async () => {
+-    process.env["ZCODE_DYNAMIC_WORKFLOW_MODE"] = "onDemand";
++    process.env["ZCODIUM_DYNAMIC_WORKFLOW_MODE"] = "onDemand";
+     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+-    expect(buildHostProcessEnv({}).ZCODE_DYNAMIC_WORKFLOW_MODE).toBe("onDemand");
++    expect(buildHostProcessEnv({}).ZCODIUM_DYNAMIC_WORKFLOW_MODE).toBe("onDemand");
+ 
+     vi.resetModules();
+-    process.env["ZCODE_DYNAMIC_WORKFLOW_MODE"] = "not-a-mode";
++    process.env["ZCODIUM_DYNAMIC_WORKFLOW_MODE"] = "not-a-mode";
+     const { buildHostProcessEnv: rebuilt } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+     // 非法值必须被删掉而不是随 inheritedEnv 穿透；否则 Host 还要自己分辨来源。
+-    expect(rebuilt({}).ZCODE_DYNAMIC_WORKFLOW_MODE).toBeUndefined();
++    expect(rebuilt({}).ZCODIUM_DYNAMIC_WORKFLOW_MODE).toBeUndefined();
+   });
+ 
+   it("打包 preview 的 host env 把 Dynamic Workflow 覆盖改写成 alwaysOn", async () => {
+@@ -861,11 +861,11 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       value: "/mock/resources",
+       configurable: true,
+     });
+-    process.env["ZCODE_DYNAMIC_WORKFLOW_MODE"] = "disabled";
++    process.env["ZCODIUM_DYNAMIC_WORKFLOW_MODE"] = "disabled";
+ 
+     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+-    expect(buildHostProcessEnv({}).ZCODE_DYNAMIC_WORKFLOW_MODE).toBe("alwaysOn");
++    expect(buildHostProcessEnv({}).ZCODIUM_DYNAMIC_WORKFLOW_MODE).toBe("alwaysOn");
+   });
+ 
+   it("打包 production 的 host env 删除继承的 Dynamic Workflow 覆盖", async () => {
+@@ -875,14 +875,15 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
+       value: "/mock/resources",
+       configurable: true,
+     });
+-    process.env["ZCODE_DYNAMIC_WORKFLOW_MODE"] = "alwaysOn";
++    process.env["ZCODIUM_DYNAMIC_WORKFLOW_MODE"] = "alwaysOn";
+ 
+     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+     // shell 和 .env 两条继承路径都要被删干净，本机环境变量不能自行打开灰度。
+-    expect(buildHostProcessEnv({}).ZCODE_DYNAMIC_WORKFLOW_MODE).toBeUndefined();
++    expect(buildHostProcessEnv({}).ZCODIUM_DYNAMIC_WORKFLOW_MODE).toBeUndefined();
+     expect(
+-      buildHostProcessEnv({ ZCODE_DYNAMIC_WORKFLOW_MODE: "alwaysOn" }).ZCODE_DYNAMIC_WORKFLOW_MODE,
++      buildHostProcessEnv({ ZCODIUM_DYNAMIC_WORKFLOW_MODE: "alwaysOn" })
++        .ZCODIUM_DYNAMIC_WORKFLOW_MODE,
+     ).toBeUndefined();
+   });
+ });
+@@ -893,51 +894,51 @@ describe("desktopRuntimeEnv runtime identity", () => {
+     appMock.isPackaged = false;
+     appMock.getPath.mockClear();
+     appMock.getPath.mockImplementation((name: string) => `/mock/${name}`);
+-    delete process.env["ZCODE_DESKTOP_APPLICATION_NAME"];
+-    delete process.env["ZCODE_DESKTOP_HOME_DIR"];
+-    delete process.env["ZCODE_DESKTOP_USER_DATA_DIR"];
+-    delete process.env["ZCODE_DESKTOP_SESSION_DATA_DIR"];
+-    delete process.env["ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"];
++    delete process.env["ZCODIUM_DESKTOP_APPLICATION_NAME"];
++    delete process.env["ZCODIUM_DESKTOP_HOME_DIR"];
++    delete process.env["ZCODIUM_DESKTOP_USER_DATA_DIR"];
++    delete process.env["ZCODIUM_DESKTOP_SESSION_DATA_DIR"];
++    delete process.env["ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"];
+   });
+ 
+   afterAll(() => {
+     if (originalDesktopApplicationName == null) {
+-      delete process.env["ZCODE_DESKTOP_APPLICATION_NAME"];
++      delete process.env["ZCODIUM_DESKTOP_APPLICATION_NAME"];
+     } else {
+-      process.env["ZCODE_DESKTOP_APPLICATION_NAME"] = originalDesktopApplicationName;
++      process.env["ZCODIUM_DESKTOP_APPLICATION_NAME"] = originalDesktopApplicationName;
+     }
+ 
+     if (originalDesktopHomeDir == null) {
+-      delete process.env["ZCODE_DESKTOP_HOME_DIR"];
++      delete process.env["ZCODIUM_DESKTOP_HOME_DIR"];
+     } else {
+-      process.env["ZCODE_DESKTOP_HOME_DIR"] = originalDesktopHomeDir;
++      process.env["ZCODIUM_DESKTOP_HOME_DIR"] = originalDesktopHomeDir;
+     }
+ 
+     if (originalDesktopUserDataDir == null) {
+-      delete process.env["ZCODE_DESKTOP_USER_DATA_DIR"];
++      delete process.env["ZCODIUM_DESKTOP_USER_DATA_DIR"];
+     } else {
+-      process.env["ZCODE_DESKTOP_USER_DATA_DIR"] = originalDesktopUserDataDir;
++      process.env["ZCODIUM_DESKTOP_USER_DATA_DIR"] = originalDesktopUserDataDir;
+     }
+ 
+     if (originalDesktopSessionDataDir == null) {
+-      delete process.env["ZCODE_DESKTOP_SESSION_DATA_DIR"];
++      delete process.env["ZCODIUM_DESKTOP_SESSION_DATA_DIR"];
+     } else {
+-      process.env["ZCODE_DESKTOP_SESSION_DATA_DIR"] = originalDesktopSessionDataDir;
++      process.env["ZCODIUM_DESKTOP_SESSION_DATA_DIR"] = originalDesktopSessionDataDir;
+     }
+ 
+     if (originalDesktopUseElectronDefaultUserData == null) {
+-      delete process.env["ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"];
++      delete process.env["ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"];
+     } else {
+-      process.env["ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"] =
++      process.env["ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"] =
+         originalDesktopUseElectronDefaultUserData;
+     }
+   });
+ 
+   it("e2e 可通过环境变量隔离应用名和 Electron 数据目录", async () => {
+-    process.env["ZCODE_DESKTOP_APPLICATION_NAME"] = "ZCode E2E";
+-    process.env["ZCODE_DESKTOP_HOME_DIR"] = "/tmp/zcode-e2e/home";
+-    process.env["ZCODE_DESKTOP_USER_DATA_DIR"] = "/tmp/zcode-e2e/user-data";
+-    process.env["ZCODE_DESKTOP_SESSION_DATA_DIR"] = "/tmp/zcode-e2e/session-data";
++    process.env["ZCODIUM_DESKTOP_APPLICATION_NAME"] = "ZCode E2E";
++    process.env["ZCODIUM_DESKTOP_HOME_DIR"] = "/tmp/zcode-e2e/home";
++    process.env["ZCODIUM_DESKTOP_USER_DATA_DIR"] = "/tmp/zcode-e2e/user-data";
++    process.env["ZCODIUM_DESKTOP_SESSION_DATA_DIR"] = "/tmp/zcode-e2e/session-data";
+ 
+     const { runtimeApplicationName, runtimeHomePath, runtimeSessionDataPath, runtimeUserDataPath } =
+       await import("../src/main/desktopRuntimeEnv.js");
+@@ -959,17 +960,17 @@ describe("desktopRuntimeEnv runtime identity", () => {
+     } = await import("../src/main/desktopRuntimeEnv.js");
+ 
+     expect(isPreviewPackagedRuntime).toBe(true);
+-    expect(runtimeApplicationName).toBe("ZCode Preview");
++    expect(runtimeApplicationName).toBe("ZCodium Preview");
+     // Bugfix：这两条路径由实现用宿主 path.join 从 app.getPath("appData") 拼出，
+-    // Windows 上是 `\mock\appData\ZCode Preview`，写死 POSIX 字面量必然失败。
++    // Windows 上是 `\mock\appData\ZCodium Preview`，写死 POSIX 字面量必然失败。
+     // 用例要断言的是「Preview 单独占一个 Electron 数据目录」的目录结构，与分隔符无关，
+     // 所以用同样的 join 表达；在 POSIX 上是恒等变换。
+-    expect(runtimeUserDataPath).toBe(join("/mock/appData", "ZCode Preview"));
+-    expect(runtimeSessionDataPath).toBe(join("/mock/appData", "ZCode Preview", "session"));
++    expect(runtimeUserDataPath).toBe(join("/mock/appData", "ZCodium Preview"));
++    expect(runtimeSessionDataPath).toBe(join("/mock/appData", "ZCodium Preview", "session"));
+   });
+ 
+   it("e2e 可保留 Chromedriver 注入的 Electron userData 目录", async () => {
+-    process.env["ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"] = "1";
++    process.env["ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA"] = "1";
+     appMock.getPath.mockImplementation((name: string) => {
+       if (name === "appData") {
+         throw new Error("Failed to get 'appData' path");
+diff --git a/packages/desktop/test/desktopZcodiumIdentity.test.ts b/packages/desktop/test/desktopZcodiumIdentity.test.ts
+new file mode 100644
+index 00000000..c23d0306
+--- /dev/null
++++ b/packages/desktop/test/desktopZcodiumIdentity.test.ts
+@@ -0,0 +1,130 @@
++import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import {
++  extractDeepLinkUrlFromArgs,
++  isOAuthCallbackUrl,
++  isWorkspaceOpenUrl,
++} from "../src/main/desktopDeepLinkUrl.js";
++import { createLinuxDeepLinkDesktopEntry } from "../src/main/desktopLinuxDeepLinkRegistration.js";
++import { installLinuxAppImageDesktopIcon } from "../src/main/desktopLinuxAppImageIcon.js";
++
++// 被测的是“打包的正式版”的默认身份：app.isPackaged = true，产品身份 = production。
++// 产品身份是编译期常量，这里覆盖成 production，免得受仓库默认的 preview 影响。
++const appMock = {
++  isPackaged: true,
++  getPath: vi.fn((name: string) => `/mock/${name}`),
++};
++
++vi.mock("electron", () => ({
++  app: appMock,
++}));
++
++vi.mock("@zcode/shared", async (importOriginal) => ({
++  ...(await importOriginal<typeof import("@zcode/shared")>()),
++  ZCODIUM_PRODUCT_FLAVOR: "production",
++}));
++
++// 这些环境变量能显式改写运行时身份；测默认值之前先清掉，测完恢复。
++const IDENTITY_ENV_KEYS = [
++  "ZCODIUM_DESKTOP_APPLICATION_NAME",
++  "ZCODIUM_DESKTOP_USER_DATA_DIR",
++  "ZCODIUM_DESKTOP_SESSION_DATA_DIR",
++  "ZCODIUM_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA",
++];
++
++const tempDirs: string[] = [];
++
++function makeTempDir(prefix: string): string {
++  const dir = mkdtempSync(join(tmpdir(), prefix));
++  tempDirs.push(dir);
++  return dir;
++}
++
++afterEach(() => {
++  while (tempDirs.length) rmSync(tempDirs.pop()!, { recursive: true, force: true });
++});
++
++describe("ZCodium 运行时身份（打包的正式版）", () => {
++  const saved: Record<string, string | undefined> = {};
++
++  beforeEach(() => {
++    for (const key of IDENTITY_ENV_KEYS) {
++      saved[key] = process.env[key];
++      delete process.env[key];
++    }
++    vi.resetModules();
++  });
++
++  afterEach(() => {
++    for (const key of IDENTITY_ENV_KEYS) {
++      if (saved[key] === undefined) delete process.env[key];
++      else process.env[key] = saved[key];
++    }
++  });
++
++  it("应用名是 ZCodium，用户数据目录（也是单实例锁所在）是 ~/.config/ZCodium", async () => {
++    // 官方 ZCode 的应用名是 ZCode，数据目录是 ~/.config/ZCode；同名会让两个应用争抢同一把单实例锁。
++    const runtimeEnv = await import("../src/main/desktopRuntimeEnv.js");
++    expect(runtimeEnv.runtimeApplicationName).toBe("ZCodium");
++    expect(runtimeEnv.runtimeUserDataPath).toBe("/mock/appData/ZCodium");
++    expect(runtimeEnv.runtimeSessionDataPath).toBe("/mock/appData/ZCodium/session");
++  });
++});
++
++describe("深链协议是 zcodium://", () => {
++  it("认得自己的登录回调和工作区打开链接", () => {
++    expect(isOAuthCallbackUrl(new URL("zcodium://oauth/callback?code=1&state=s"))).toBe(true);
++    expect(isWorkspaceOpenUrl(new URL("zcodium://workspace/open?path=%2Ftmp"))).toBe(true);
++  });
++
++  it("官方 ZCode 的 zcode:// 链接与本应用无关", () => {
++    expect(isOAuthCallbackUrl(new URL("zcode://oauth/callback?code=1&state=s"))).toBe(false);
++    expect(isWorkspaceOpenUrl(new URL("zcode://workspace/open?path=%2Ftmp"))).toBe(false);
++  });
++
++  it("从启动参数里只提取 zcodium:// 链接", () => {
++    expect(
++      extractDeepLinkUrlFromArgs([
++        "/opt/zcodium/zcodium",
++        "zcodium://oauth/callback?code=1&state=s",
++      ]),
++    ).toBe("zcodium://oauth/callback?code=1&state=s");
++    expect(
++      extractDeepLinkUrlFromArgs(["/opt/zcodium/zcodium", "zcode://oauth/callback?code=1&state=s"]),
++    ).toBeNull();
++  });
++});
++
++describe("Linux 桌面集成用 zcodium 命名", () => {
++  it("用户级菜单项的名字、图标、窗口类名、协议都是 zcodium", () => {
++    const entry = createLinuxDeepLinkDesktopEntry({
++      executablePath: "/home/u/Applications/ZCodium.AppImage",
++    });
++    expect(entry).toContain("Name=ZCodium");
++    expect(entry).toContain("Icon=zcodium");
++    expect(entry).toContain("StartupWMClass=ZCodium");
++    expect(entry).toContain("MimeType=x-scheme-handler/zcodium;");
++    // 不许出现官方 ZCode 的名字：同名的菜单项和图标会盖住它的。
++    expect(entry).not.toMatch(/zcode/i);
++  });
++
++  it("用户级图标文件名是 zcodium.png，不会覆盖官方 ZCode 的 zcode.png", () => {
++    const dataDir = makeTempDir("zcodium-identity-");
++    const iconSourcePath = join(dataDir, "icon.png");
++    writeFileSync(iconSourcePath, "png");
++
++    const result = installLinuxAppImageDesktopIcon({
++      dataDir,
++      iconSourcePath,
++      logger: { info: () => {}, warn: () => {} },
++      runCommand: () => ({ status: 0, signal: null, stderr: "" }),
++    });
++
++    expect(result.iconFilePath.replace(/\\/g, "/")).toMatch(
++      /icons\/hicolor\/512x512\/apps\/zcodium\.png$/,
++    );
++    expect(result.installed).toBe(true);
++  });
++});
+diff --git a/packages/desktop/test/tsupChunkIsolation.test.ts b/packages/desktop/test/tsupChunkIsolation.test.ts
+index c8f1dc83..d7cc501f 100644
+--- a/packages/desktop/test/tsupChunkIsolation.test.ts
++++ b/packages/desktop/test/tsupChunkIsolation.test.ts
+@@ -10,17 +10,24 @@ type EsbuildLikeOptions = {
+   legalComments?: string;
+ };
+ 
+-it("#68：fork 的完整 tag 地址编译入发布源，新环境变量优先", () => {
++it("#68：fork 的完整 tag 地址编译入发布源；只认 ZCODIUM_ 名字，官方 ZCode 的 ZCODE_ 名字被忽略", () => {
+   const base = "https://github.com/example/fork/releases/download/v1.16.3";
+   expect(
+-    resolveBuildRemoteRuntimeReleaseBase({
+-      ZCODIUM_REMOTE_ASSET_CDN_BASE_URL: ` ${base} `,
++    resolveBuildRuntimeReleaseBaseFromEnv({ ZCODIUM_REMOTE_ASSET_CDN_BASE_URL: ` ${base} ` }),
++  ).toBe(base);
++  expect(resolveBuildRuntimeReleaseBaseFromEnv({})).toBe("");
++  // ZCodium 与官方 ZCode 是两个产品：环境里即使带着官方的 ZCODE_ 变量，也不读它。
++  expect(
++    resolveBuildRuntimeReleaseBaseFromEnv({
+       ZCODE_REMOTE_ASSET_CDN_BASE_URL: "https://legacy.test",
+     }),
+-  ).toBe(base);
+-  expect(resolveBuildRemoteRuntimeReleaseBase({})).toBe("");
++  ).toBe("");
+ });
+ 
++function resolveBuildRuntimeReleaseBaseFromEnv(env: Record<string, string | undefined>): string {
++  return resolveBuildRemoteRuntimeReleaseBase(env);
++}
++
+ function getChunkNames(configName: string): string | undefined {
+   const configs = Array.isArray(tsupConfig) ? tsupConfig : [tsupConfig];
+   const target = configs.find((config) => config.name === configName);
+@@ -109,7 +116,7 @@ describe("desktop tsup chunk isolation", () => {
+     expect(
+       resolveDesktopTsupBundleSecurityOptions({
+         NODE_ENV: "production",
+-        ZCODE_E2E_COVERAGE: "1",
++        ZCODIUM_E2E_COVERAGE: "1",
+       }),
+     ).toEqual({
+       keepNames: false,
+@@ -140,18 +147,18 @@ describe("desktop tsup chunk isolation", () => {
+   });
+ 
+   it("安装包身份与后端环境作为两个编译期常量注入每个 bundle", () => {
+-    // 打包后的应用不能依赖机器环境变量：ZCODE_PREVIEW_IDENTITY 在构建时折叠成 __ZCODE_PRODUCT_FLAVOR__。
++    // 打包后的应用不能依赖机器环境变量：ZCODIUM_PREVIEW_IDENTITY 在构建时折叠成 __ZCODIUM_PRODUCT_FLAVOR__。
+     for (const entry of ["main", "host", "preload"] as const) {
+       const defines = getDefines(entry);
+-      expect(defines).toHaveProperty("__ZCODE_ENV__");
+-      expect(defines).toHaveProperty("__ZCODE_PRODUCT_FLAVOR__");
+-      expect(['"production"', '"preview"']).toContain(defines.__ZCODE_PRODUCT_FLAVOR__);
++      expect(defines).toHaveProperty("__ZCODIUM_ENV__");
++      expect(defines).toHaveProperty("__ZCODIUM_PRODUCT_FLAVOR__");
++      expect(['"production"', '"preview"']).toContain(defines.__ZCODIUM_PRODUCT_FLAVOR__);
+     }
+   });
+ 
+   it("Agent OTLP 部署默认值不注入任何 bundle（审计剥离上报链路）", () => {
+     for (const entry of ["main", "host", "preload"] as const) {
+-      expect(getDefines(entry)).not.toHaveProperty("__ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__");
++      expect(getDefines(entry)).not.toHaveProperty("__ZCODIUM_PACKAGED_AGENT_TELEMETRY_ENV__");
+     }
+   });
+ 
+diff --git a/packages/desktop/tsup.config.ts b/packages/desktop/tsup.config.ts
+index a02d78c5..aa7d1bf7 100644
+--- a/packages/desktop/tsup.config.ts
++++ b/packages/desktop/tsup.config.ts
+@@ -39,9 +39,10 @@ function loadEnvFiles(): Record<string, string> {
+     }
+   }
+   // 真实环境变量优先级最高
+-  if (process.env.ZCODE_ENV) vars.ZCODE_ENV = process.env.ZCODE_ENV;
+-  if (process.env.ZCODE_BASE_URL) vars.ZCODE_BASE_URL = process.env.ZCODE_BASE_URL;
+-  if (process.env.VITE_ZCODE_BASE_URL) vars.VITE_ZCODE_BASE_URL = process.env.VITE_ZCODE_BASE_URL;
++  if (process.env.ZCODIUM_ENV) vars.ZCODIUM_ENV = process.env.ZCODIUM_ENV;
++  if (process.env.ZCODIUM_BASE_URL) vars.ZCODIUM_BASE_URL = process.env.ZCODIUM_BASE_URL;
++  if (process.env.VITE_ZCODIUM_BASE_URL)
++    vars.VITE_ZCODIUM_BASE_URL = process.env.VITE_ZCODIUM_BASE_URL;
+   // OAuth origin/client_id 由 host runtime 读取；这里保留覆盖入口，方便开发构建时观察统一 env 来源。
+   if (process.env.ZAI_OAUTH_CLIENT_ID) vars.ZAI_OAUTH_CLIENT_ID = process.env.ZAI_OAUTH_CLIENT_ID;
+   if (process.env.ZAI_OAUTH_ORIGIN) vars.ZAI_OAUTH_ORIGIN = process.env.ZAI_OAUTH_ORIGIN;
+@@ -64,9 +65,9 @@ function loadEnvFiles(): Record<string, string> {
+ 
+ const env = loadEnvFiles();
+ const { environment: zcodeEnv } = await loadBuiltinProviderConfig();
+-// 安装包身份与后端环境分轴：ZCODE_PREVIEW_IDENTITY=1 让生产后端的构建仍以 ZCode Preview 身份打包运行。
+-const zcodeProductFlavor = resolveDesktopProductFlavor({ ...process.env, ZCODE_ENV: zcodeEnv });
+-console.log(`[tsup] ZCODE_ENV=${zcodeEnv} ZCODE_PRODUCT_FLAVOR=${zcodeProductFlavor}`);
++// 安装包身份与后端环境分轴：ZCODIUM_PREVIEW_IDENTITY=1 让生产后端的构建仍以 ZCode Preview 身份打包运行。
++const zcodeProductFlavor = resolveDesktopProductFlavor({ ...process.env, ZCODIUM_ENV: zcodeEnv });
++console.log(`[tsup] ZCODIUM_ENV=${zcodeEnv} ZCODIUM_PRODUCT_FLAVOR=${zcodeProductFlavor}`);
+ 
+ function parseCsvEnv(value: string | undefined): string[] {
+   return (value ?? "")
+@@ -97,7 +98,7 @@ export function resolveDesktopTsupBundleSecurityOptions(
+   runtimeEnv: Record<string, string | undefined> = process.env,
+ ) {
+   const isProduction = runtimeEnv.NODE_ENV === "production";
+-  const isE2ECoverageBuild = runtimeEnv.ZCODE_E2E_COVERAGE === "1";
++  const isE2ECoverageBuild = runtimeEnv.ZCODIUM_E2E_COVERAGE === "1";
+   return {
+     // 发布包的 main/host/preload 之前没有随 NODE_ENV=production 压缩，
+     // 产物保留大量源码注释与格式化换行，增加逆向和内部实现暴露风险。
+@@ -126,31 +127,27 @@ const desktopTsupBundleSecurityOptions = resolveDesktopTsupBundleSecurityOptions
+ export function resolveBuildRemoteRuntimeReleaseBase(
+   runtimeEnv: Record<string, string | undefined>,
+ ) {
+-  return (
+-    runtimeEnv.ZCODIUM_REMOTE_ASSET_CDN_BASE_URL?.trim() ||
+-    runtimeEnv.ZCODE_REMOTE_ASSET_CDN_BASE_URL?.trim() ||
+-    ""
+-  );
++  return runtimeEnv.ZCODIUM_REMOTE_ASSET_CDN_BASE_URL?.trim() || "";
+ }
+ 
+ function createSharedDefines() {
+   return {
+-    __ZCODE_VERSION__: JSON.stringify(buildMetadata.appVersion),
+-    __ZCODE_MIN_COMPATIBLE_VERSION__: JSON.stringify(buildMetadata.minCompatibleVersion),
+-    __ZCODE_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
+-    __ZCODE_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
+-    __ZCODE_ENV__: JSON.stringify(zcodeEnv),
+-    __ZCODE_PRODUCT_FLAVOR__: JSON.stringify(zcodeProductFlavor),
++    __ZCODIUM_VERSION__: JSON.stringify(buildMetadata.appVersion),
++    __ZCODIUM_MIN_COMPATIBLE_VERSION__: JSON.stringify(buildMetadata.minCompatibleVersion),
++    __ZCODIUM_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
++    __ZCODIUM_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
++    __ZCODIUM_ENV__: JSON.stringify(zcodeEnv),
++    __ZCODIUM_PRODUCT_FLAVOR__: JSON.stringify(zcodeProductFlavor),
+     ...buildTimeConfigDefines,
+     // Computer Use Helper build identity — helperInstaller 读它决定下载哪个 Helper bundle。
+     // 缺失时 installer 抛 "Packaged ZCode is missing its embedded Computer Use Helper build identity"。
+-    // CI 构建时通过 ZCODE_CUA_HELPER_BUILD_ID env 注入；dev 为空串走兜底（dev helper 不走下载）。
+-    __ZCODE_CUA_HELPER_BUILD_ID__: JSON.stringify(
+-      process.env.ZCODE_CUA_HELPER_BUILD_ID?.trim() ?? "",
++    // CI 构建时通过 ZCODIUM_CUA_HELPER_BUILD_ID env 注入；dev 为空串走兜底（dev helper 不走下载）。
++    __ZCODIUM_CUA_HELPER_BUILD_ID__: JSON.stringify(
++      process.env.ZCODIUM_CUA_HELPER_BUILD_ID?.trim() ?? "",
+     ),
+     // Bugfix: remote runtime CDN 根之前硬编码在 main bundle 里，OSS/CDN 切换必须改代码。
+     // 这里改成构建期从 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 注入；没有配置时保留旧默认。
+-    __ZCODE_REMOTE_CDN_RELEASE_ROOTS__: JSON.stringify(resolveBuildRemoteCdnReleaseRoots(env)),
++    __ZCODIUM_REMOTE_CDN_RELEASE_ROOTS__: JSON.stringify(resolveBuildRemoteCdnReleaseRoots(env)),
+     __ZCODIUM_REMOTE_ASSET_RELEASE_BASE__: JSON.stringify(
+       resolveBuildRemoteRuntimeReleaseBase({ ...env, ...process.env }),
+     ),
+diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
+index 710a242f..3a1097b9 100644
+--- a/packages/services/src/node.ts
++++ b/packages/services/src/node.ts
+@@ -48,7 +48,7 @@ import {
+ 
+ export {
+   materializeZCodeBuiltinProviderConfig,
+-  ZCODE_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
++  ZCODIUM_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
+ } from "@zcode/provider-node";
+ import { randomUUID } from "node:crypto";
+ import { getAppConfigDir as getContentAppConfigDir } from "#src/paths.js";
+@@ -94,8 +94,8 @@ export {
+   parseFsFaultRulesFromEnvValue,
+   resetProcessFsFaultInjectorForTests,
+   setFsFaultInjectorForTests,
+-  ZCODE_E2E_FS_FAULTS_ALLOW_ENV,
+-  ZCODE_E2E_FS_FAULTS_ENV,
++  ZCODIUM_E2E_FS_FAULTS_ALLOW_ENV,
++  ZCODIUM_E2E_FS_FAULTS_ENV,
+ } from "./fs/fsFaultInjection.js";
+ export type {
+   FsFaultCheckInput,
+@@ -122,7 +122,7 @@ export {
+   getGitCheckpointIndexRootDir,
+   copyDataDirectory,
+   validateDataBaseDirTarget,
+-  ZCODE_WINDOWS_APP_INSTALL_DIR_ENV,
++  ZCODIUM_WINDOWS_APP_INSTALL_DIR_ENV,
+ } from "./paths.js";
+ export { createGitService } from "./git/gitService.js";
+ export { GitCommitMessageGenerator } from "./git/gitCommitMessageGenerator.js";
+@@ -657,8 +657,8 @@ import {
+ import { HELPER_APP_NAME } from "@zcode/zcode-cua/broker/helperConstants";
+ import { resolveBrokerSocketPath } from "@zcode/zcode-cua/broker/socketPath";
+ import {
+-  DEFAULT_ZCODE_MODEL_CONTEXT_BUDGET_STRATEGY,
+-  ZCODE_JWT_INVALID_BROADCAST_CHANNEL,
++  DEFAULT_ZCODIUM_MODEL_CONTEXT_BUDGET_STRATEGY,
++  ZCODIUM_JWT_INVALID_BROADCAST_CHANNEL,
+   formatLogPrefix,
+   isCredentialDecryptError,
+   isStartPlanModelProviderId,
+@@ -674,15 +674,15 @@ import {
+   isZCodeCuaMcpCommand,
+   isZCodeCuaMcpPackageArg,
+   isZCodeCuaInternalFeatureEnabled,
+-  ZCODE_CUA_PLUGIN_AUTHORITY_ENV_KEY,
++  ZCODIUM_CUA_PLUGIN_AUTHORITY_ENV_KEY,
+   type ZCodeAutomation,
+   type ZCodeAutomationRun,
+-  ZCODE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
++  ZCODIUM_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+   ZAI_PROVIDER_ID,
+   zcodeAccountAccessSchema,
+   zcodeProviderAccountAccessSchema,
+-  ZCODE_VERSION,
+-  ZCODE_ENV,
++  ZCODIUM_VERSION,
++  ZCODIUM_ENV,
+   buildRuntimeZCodeApiUrl,
+ } from "@zcode/shared";
+ 
+@@ -1163,12 +1163,12 @@ export function createDefaultCuaProductHelper(
+   };
+ }
+ 
+-export const ZCODE_CUA_BUNDLED_HELPER_APP_PATH_ENV = "ZCODE_CUA_BUNDLED_HELPER_APP_PATH";
++export const ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH_ENV = "ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH";
+ 
+ export function resolveBundledCuaHelperAppPath(
+   env: NodeJS.ProcessEnv = process.env,
+ ): string | undefined {
+-  const injectedPath = env[ZCODE_CUA_BUNDLED_HELPER_APP_PATH_ENV]?.trim();
++  const injectedPath = env[ZCODIUM_CUA_BUNDLED_HELPER_APP_PATH_ENV]?.trim();
+   if (injectedPath) {
+     return injectedPath;
+   }
+@@ -1182,7 +1182,7 @@ export { isOfficialCuaPluginEnabledForWorkspace };
+ 
+ export function hasGlobalCliZCodeCuaServer(env: NodeJS.ProcessEnv = process.env): boolean {
+   const home = env.HOME?.trim() || homedir();
+-  const configPath = join(home, ".zcode", "cli", "config.json");
++  const configPath = join(home, ".zcodium", "cli", "config.json");
+   let parsed: unknown;
+   try {
+     parsed = JSON.parse(readFileSync(configPath, "utf8"));
+@@ -1348,7 +1348,7 @@ export function createLocalServices(options: {
+   initializeRuntimeProcessEnv(options?.runtimeProcessEnvPatch);
+ 
+   const desktopContextPromptEnabledRaw =
+-    process.env[ZCODE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]?.trim();
++    process.env[ZCODIUM_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]?.trim();
+   const desktopContextPromptEnabled =
+     desktopContextPromptEnabledRaw === "1"
+       ? true
+@@ -1556,7 +1556,7 @@ export function createLocalServices(options: {
+     zcodeBuiltinEnvironment: {
+       environmentConfigRoot: resolveAppConfigDir(),
+       platform: clientConfigPlatform,
+-      appVersion: ZCODE_VERSION,
++      appVersion: ZCODIUM_VERSION,
+       resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+       onRefreshResult: (event) => {
+         if (event.result === "updated")
+@@ -1568,7 +1568,7 @@ export function createLocalServices(options: {
+           apiClient,
+           endpointOrigin,
+           signal,
+-          appVersion: ZCODE_VERSION,
++          appVersion: ZCODIUM_VERSION,
+           platform: clientConfigPlatform,
+         }),
+     },
+@@ -1761,8 +1761,8 @@ export function createLocalServices(options: {
+   // service 创建完成后再赋值。Helper recovery 始终不能回收 Agent。
+   let hasActiveTurnRef: (() => boolean) | undefined;
+   const isCuaEnabledForContext = (context?: CuaProductMcpServerResolverContext): boolean =>
+-    // 保留 main 原有 gate 行为（避免回归）：dev/internal 特性开启时（ZCODE_CUA_DEV_MODE=1 或
+-    // ZCODE_CUA_PRODUCT_HELPER=1）即视为启用，不依赖 config.json 显式 enable——main 的 bootstrap
++    // 保留 main 原有 gate 行为（避免回归）：dev/internal 特性开启时（ZCODIUM_CUA_DEV_MODE=1 或
++    // ZCODIUM_CUA_PRODUCT_HELPER=1）即视为启用，不依赖 config.json 显式 enable——main 的 bootstrap
+     // 用 isZCodeCuaInternalFeatureEnabled 门控 bundled plugin，与 feat 的 workspace enablement 不同。
+     // 生产路径（dev mode off）回落到官方插件 workspace enablement 判定（与 feat 一致）。
+     isZCodeCuaInternalFeatureEnabled(process.env) ||
+@@ -1860,13 +1860,13 @@ export function createLocalServices(options: {
+   // 即本文件已经用来 import buildHelperOpenArgs 的那个 subpath，可正常导入）。
+   //
+   // 行为等价性（别误读成安全加固）：上游是 `COMPILED_LOCAL_DEVELOPMENT_RUNTIME &&
+-  // ZCODE_RUNTIME_ENV!=="production"`，而那个编译期常量只有 scripts/build-cua-helper-app.mjs
++  // ZCODIUM_RUNTIME_ENV!=="production"`，而那个编译期常量只有 scripts/build-cua-helper-app.mjs
+   // 会用 define 折叠（Helper bundle）；desktop host bundle 没有该 define，于是回退成
+   // `process.env.NODE_ENV !== "production"` —— 正是复制品写的那一项。所以在**当前**打包形态下
+-  // 两者逐字等价，关门靠的是 ZCODE_RUNTIME_ENV=production（打包态显式注入且不传 NODE_ENV）。
++  // 两者逐字等价，关门靠的是 ZCODIUM_RUNTIME_ENV=production（打包态显式注入且不传 NODE_ENV）。
+   //
+   // 换成上游的收益是消除漂移面：折叠点、因子个数与 fail-closed 方向都由上游一处决定，
+-  // 哪天 host bundle 也补上 __ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ define（Helper 侧已经有），
++  // 哪天 host bundle 也补上 __ZCODIUM_LOCAL_DEVELOPMENT_RUNTIME__ define（Helper 侧已经有），
+   // 编译期门自动生效，不需要再回来改这里。
+ 
+   const cuaStatusLaunchLog = createServiceLogger("cua-status-launch");
+@@ -2394,12 +2394,12 @@ export function createLocalServices(options: {
+           process.platform === "win32" ? getStableCuaPipeName() : resolveBrokerSocketPath();
+         cuaProductHelperEnv = {
+           [BROKER_SOCKET_ENV]: brokerSocket,
+-          [ZCODE_CUA_PLUGIN_AUTHORITY_ENV_KEY]: randomBytes(16).toString("hex"),
++          [ZCODIUM_CUA_PLUGIN_AUTHORITY_ENV_KEY]: randomBytes(16).toString("hex"),
+         };
+         if (process.platform === "win32") {
+           const recipe = await resolveStableCuaWinRecipe();
+           if (recipe) {
+-            cuaProductHelperEnv["ZCODE_CUA_WIN_HELPER_RECIPE"] = JSON.stringify({
++            cuaProductHelperEnv["ZCODIUM_CUA_WIN_HELPER_RECIPE"] = JSON.stringify({
+               ...recipe,
+               hostPid: process.pid,
+             });
+@@ -2444,7 +2444,7 @@ export function createLocalServices(options: {
+           resolveSessionRuntimePreferences: async (scope) => {
+             // 预算已统一，不能把可选远端配置作为本地/手机 shared-host 建会话的前置条件。
+             const settings = await settingService.get();
+-            const modelContextBudgetStrategy = DEFAULT_ZCODE_MODEL_CONTEXT_BUDGET_STRATEGY;
++            const modelContextBudgetStrategy = DEFAULT_ZCODIUM_MODEL_CONTEXT_BUDGET_STRATEGY;
+             return {
+               askUserQuestionAutoResolutionEnabled:
+                 settings.askUserQuestionAutoResolutionEnabled !== false,
+@@ -2588,7 +2588,7 @@ export function createLocalServices(options: {
+         // 401 分类后可能已完成新登录；只有队列内真正清理的旧会话才广播过期。
+         if (invalidated) {
+           void broadcastService.send({
+-            channel: ZCODE_JWT_INVALID_BROADCAST_CHANNEL,
++            channel: ZCODIUM_JWT_INVALID_BROADCAST_CHANNEL,
+             payload: {},
+           });
+         }
+@@ -2667,7 +2667,7 @@ export function createLocalServices(options: {
+   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
+   const sqliteReposToClose: Array<{ close(): void }> = [];
+   const marketingAssets = createMarketingAssetRegistry({
+-    allowLoopback: ZCODE_ENV === "test" || process.env.NODE_ENV === "development",
++    allowLoopback: ZCODIUM_ENV === "test" || process.env.NODE_ENV === "development",
+   });
+   const services = new ServiceCollection()
+     .register(
+@@ -2677,7 +2677,7 @@ export function createLocalServices(options: {
+         getToken: () => credentialService.load("zcodejwttoken"),
+         getDeviceMid: () => options?.agentTelemetry?.getDeviceMid?.(),
+         baseUrl: buildRuntimeZCodeApiUrl(process.env, "/"),
+-        appVersion: ZCODE_VERSION,
++        appVersion: ZCODIUM_VERSION,
+         onSnapshot: (snapshot) => marketingAssets.accept(snapshot),
+       }),
+     )
+@@ -2747,7 +2747,7 @@ export function createLocalServices(options: {
+         apiClient,
+         resolveRequestContext: async () => ({
+           endpointOrigin: await resolveCurrentZCodeEndpointOrigin(),
+-          appVersion: ZCODE_VERSION,
++          appVersion: ZCODIUM_VERSION,
+           platform: `${process.platform}-${process.arch}`,
+         }),
+       }),
+@@ -2839,7 +2839,7 @@ export function createLocalServices(options: {
+       IHighspeedCardService,
+       (() => {
+         const origin = resolveRuntimeZCodeEndpointOrigin(process.env);
+-        const rawMockScenario = process.env.ZCODE_HIGHSPEED_MOCK_SCENARIO;
++        const rawMockScenario = process.env.ZCODIUM_HIGHSPEED_MOCK_SCENARIO;
+         const mockScenarios = new Set<HighspeedMockScenario>([
+           "hit-fast",
+           "miss",
+diff --git a/packages/services/src/onboarding/localUsageEvidence.ts b/packages/services/src/onboarding/localUsageEvidence.ts
+index 828d9494..3c1aa14f 100644
+--- a/packages/services/src/onboarding/localUsageEvidence.ts
++++ b/packages/services/src/onboarding/localUsageEvidence.ts
+@@ -15,11 +15,11 @@ import { DatabaseSync } from "node:sqlite";
+  * 1. tasks-index 投影（含 tombstone，清空过任务列表的存量用户不失去资格）；
+  * 2. agent 会话库——只查**可确定性镜像**的定位结果（评审三轮 CR-01：不复制 CLI
+  *    解析规则，无法确定按"未知"跳过）：
+- *    - env ZCODE_SESSION_DB_PATH / ZCODE_SESSION_DB（双别名并存时按 env 键序取
++ *    - env ZCODIUM_SESSION_DB_PATH / ZCODIUM_SESSION_DB（双别名并存时按 env 键序取
+  *      后者，与 CLI env adapter 的赋值顺序一致）；
+- *    - ~/.zcode/cli/config.json 的 storage.sessionDbPath（CLI createConfig 默认
++ *    - ~/.zcodium/cli/config.json 的 storage.sessionDbPath（CLI createConfig 默认
+  *      位置在 home，不随 App dataBaseDir 迁移）；
+- *    - 默认 ~/.zcode/cli/db/db.sqlite（homedir 展开）。
++ *    - 默认 ~/.zcodium/cli/db/db.sqlite（homedir 展开）。
+  *    值为相对路径时按未知跳过本证据源（CLI 按各工作区 cwd 解析，host 无法镜像）；
+  *    project 级配置覆盖同样视为未知（已知限制，spec §4）。
+  *    只读查询 session 表至少一行。
+@@ -30,7 +30,7 @@ import { DatabaseSync } from "node:sqlite";
+  * 一律上抛由 UI 保守判不弹——读不了 ≠ 没有。
+  */
+ 
+-const DEFAULT_SESSION_DB_PATH = "~/.zcode/cli/db/db.sqlite";
++const DEFAULT_SESSION_DB_PATH = "~/.zcodium/cli/db/db.sqlite";
+ 
+ /** 目录非空。仅 ENOENT 视为"无证据"；其他异常上抛，由 UI 侧保守判不弹。 */
+ async function hasDirEntry(dir: string): Promise<boolean> {
+@@ -56,7 +56,10 @@ function resolveMirroredSessionDbPath(path: string, home: string): string | null
+ function pickEnvSessionDbPath(env: NodeJS.ProcessEnv): string | undefined {
+   let picked: string | undefined;
+   for (const [key, value] of Object.entries(env)) {
+-    if ((key === "ZCODE_SESSION_DB_PATH" || key === "ZCODE_SESSION_DB") && value !== undefined) {
++    if (
++      (key === "ZCODIUM_SESSION_DB_PATH" || key === "ZCODIUM_SESSION_DB") &&
++      value !== undefined
++    ) {
+       picked = value;
+     }
+   }
+@@ -68,7 +71,7 @@ export interface ResolveAgentSessionDbPathOptions {
+   env?: NodeJS.ProcessEnv;
+   /** 默认 os.homedir()。 */
+   homedirPath?: string;
+-  /** 默认 ~/.zcode/cli/config.json（CLI createConfig 的默认 user config 位置）。 */
++  /** 默认 ~/.zcodium/cli/config.json（CLI createConfig 的默认 user config 位置）。 */
+   userConfigPath?: string;
+   readConfigFile?: (path: string) => Promise<string>;
+ }
+@@ -89,9 +92,9 @@ export async function resolveAgentSessionDbPath(
+   const fromEnv = pickEnvSessionDbPath(env);
+   if (fromEnv) return resolveMirroredSessionDbPath(fromEnv, home);
+ 
+-  // CLI createConfig 的默认 user config 位置在 home（~/.zcode/cli/config.json），
++  // CLI createConfig 的默认 user config 位置在 home（~/.zcodium/cli/config.json），
+   // 与 App dataBaseDir 无关（评审三轮 CR-01 第 1 条，zcode-protocol-entrypoint 实证）。
+-  const userConfigPath = options.userConfigPath ?? join(home, ".zcode", "cli", "config.json");
++  const userConfigPath = options.userConfigPath ?? join(home, ".zcodium", "cli", "config.json");
+   let raw: string;
+   try {
+     raw = await readConfigFile(userConfigPath);
+@@ -146,7 +149,7 @@ export interface CreateHasExistingLocalTaskOptions {
+   listIndexTasks: () => Promise<unknown[]>;
+   /** agent 会话库行查询（组合 resolveAgentSessionDbPath + hasAnyAgentSessionRow）；惰性调用。 */
+   hasAgentSessionRow: () => Promise<boolean>;
+-  /** 旧版任务快照目录（{dataBaseDir}/.zcode/v2/sessions，含 .deleted.json）；惰性解析。 */
++  /** 旧版任务快照目录（{dataBaseDir}/.zcodium/v2/sessions，含 .deleted.json）；惰性解析。 */
+   resolveLegacyTaskSessionsDir: () => string;
+ }
+ 
+diff --git a/packages/services/src/paths.ts b/packages/services/src/paths.ts
+index 8f5e79dd..f692a61d 100644
+--- a/packages/services/src/paths.ts
++++ b/packages/services/src/paths.ts
+@@ -8,20 +8,20 @@ import { readExternalEnvVar } from "@zcode/shared";
+ import {
+   DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE,
+   CLI_MEMORY_DIAGNOSTIC_DIRECTORY,
+-  ZCODE_AGENT_RUNTIME,
+-  ZCODE_DATA_ROOT_DIR_NAME,
++  ZCODIUM_AGENT_RUNTIME,
++  ZCODIUM_DATA_ROOT_DIR_NAME,
+ } from "@zcode/shared";
+ 
+ let _dataBaseDir: string | null = null;
+-export const ZCODE_WINDOWS_APP_INSTALL_DIR_ENV = "ZCODE_WINDOWS_APP_INSTALL_DIR";
+-const envDataBaseDir = readExternalEnvVar(process.env, "ZCODE_DATA_BASE_DIR") ?? null;
+-// 独立桌面 Dev 实例通过 ZCODE_DESKTOP_HOME_DIR 指定自己的 home；用户级数据根必须
++export const ZCODIUM_WINDOWS_APP_INSTALL_DIR_ENV = "ZCODIUM_WINDOWS_APP_INSTALL_DIR";
++const envDataBaseDir = readExternalEnvVar(process.env, "ZCODIUM_DATA_BASE_DIR") ?? null;
++// 独立桌面 Dev 实例通过 ZCODIUM_DESKTOP_HOME_DIR 指定自己的 home；用户级数据根必须
+ // 与该 home 一致，否则设置会写真实 HOME、其它数据写 Dev home。
+ const defaultDataBaseDir =
+-  process.env.ZCODE_DESKTOP_HOME_DIR?.trim() || process.env.HOME?.trim() || homedir();
++  process.env.ZCODIUM_DESKTOP_HOME_DIR?.trim() || process.env.HOME?.trim() || homedir();
+ 
+ /**
+- * 显式注入的 ZCODE_DATA_BASE_DIR 是 dev test / e2e 的数据目录隔离硬边界：
++ * 显式注入的 ZCODIUM_DATA_BASE_DIR 是 dev test / e2e 的数据目录隔离硬边界：
+  * 一旦生效，设置文件里发现的自定义 dataBaseDir（来自真实 HOME）不得再把
+  * 运行时拉回真实数据目录，否则隔离实例会读写开发者的真实凭据与配置。
+  */
+@@ -50,7 +50,7 @@ export function setDataBaseDir(dir: string | null): void {
+   _dataBaseDir = dir?.trim() || null;
+ }
+ 
+-/** Get the current base directory. Priority: setDataBaseDir() > env ZCODE_DATA_BASE_DIR > homedir(). */
++/** Get the current base directory. Priority: setDataBaseDir() > env ZCODIUM_DATA_BASE_DIR > homedir(). */
+ export function getDataBaseDir(): string {
+   if (_dataBaseDir) return _dataBaseDir;
+   if (envDataBaseDir) return envDataBaseDir;
+@@ -73,7 +73,7 @@ export function setDataRootPathOverride(dir: string | null): void {
+ /** {dataBaseDir}/.zcodium —— 与官方 ZCode 客户端的 ~/.zcode 命名空间隔离。 */
+ export function getZCodeDataRootDir(): string {
+   if (_dataRootOverride) return _dataRootOverride;
+-  return join(getDataBaseDir(), ZCODE_DATA_ROOT_DIR_NAME);
++  return join(getDataBaseDir(), ZCODIUM_DATA_ROOT_DIR_NAME);
+ }
+ 
+ export function getCliMemoryDiagnosticsDir(): string {
+@@ -81,12 +81,12 @@ export function getCliMemoryDiagnosticsDir(): string {
+   return join(getZCodeDataRootDir(), "cli", CLI_MEMORY_DIAGNOSTIC_DIRECTORY, "profile-v1");
+ }
+ 
+-/** 非项目对话共享的真实工作目录；默认 ~/.zcode/workspace/default。 */
++/** 非项目对话共享的真实工作目录；默认 ~/.zcodium/workspace/default。 */
+ export function getConversationWorkspaceDir(): string {
+   return join(getZCodeDataRootDir(), "workspace", "default");
+ }
+ 
+-/** {dataBaseDir}/.zcode/v2 */
++/** {dataBaseDir}/.zcodium/v2 */
+ export function getAppConfigDir(): string {
+   return join(getZCodeDataRootDir(), "v2");
+ }
+@@ -149,7 +149,7 @@ function collectWindowsForbiddenAppInstallDirs(
+   const localAppData = readEnvValue(env, "LOCALAPPDATA");
+   const candidates = [
+     options.appInstallDir,
+-    readEnvValue(env, ZCODE_WINDOWS_APP_INSTALL_DIR_ENV),
++    readEnvValue(env, ZCODIUM_WINDOWS_APP_INSTALL_DIR_ENV),
+     programFiles ? win32.join(programFiles, "ZCode") : null,
+     programFilesX86 ? win32.join(programFilesX86, "ZCode") : null,
+     programW6432 ? win32.join(programW6432, "ZCode") : null,
+@@ -219,7 +219,7 @@ export function getGitCheckpointIndexRootDir(): string {
+   return join(getZCodeDataRootDir(), "git-checkpoint-index");
+ }
+ 
+-/** ~/.zcode/v2/tasks-index.sqlite */
++/** ~/.zcodium/v2/tasks-index.sqlite */
+ export function getTasksIndexDatabasePath(): string {
+   return join(getAppConfigDir(), "tasks-index.sqlite");
+ }
+@@ -237,12 +237,12 @@ export function getWorkspaceHash(workspacePath: string, workspaceIdentity?: stri
+     .slice(0, 12);
+ }
+ 
+-/** ~/.zcode/v2/sessions/{workspaceHash} */
++/** ~/.zcodium/v2/sessions/{workspaceHash} */
+ function getTaskSessionDir(workspacePath: string, workspaceIdentity?: string): string {
+   return join(getAppConfigDir(), "sessions", getWorkspaceHash(workspacePath, workspaceIdentity));
+ }
+ 
+-/** ~/.zcode/v2/sessions/{workspaceHash}/{taskId}.json */
++/** ~/.zcodium/v2/sessions/{workspaceHash}/{taskId}.json */
+ export function getLegacyTaskSessionSnapshotPath(
+   workspacePath: string,
+   taskId: string,
+@@ -251,7 +251,7 @@ export function getLegacyTaskSessionSnapshotPath(
+   return join(getTaskSessionDir(workspacePath, workspaceIdentity), `${taskId}.json`);
+ }
+ 
+-/** ~/.zcode/v2/sessions/{workspaceHash}/{taskId}.deleted.json */
++/** ~/.zcodium/v2/sessions/{workspaceHash}/{taskId}.deleted.json */
+ export function getLegacyDeletedTaskSessionSnapshotPath(
+   workspacePath: string,
+   taskId: string,
+@@ -261,24 +261,24 @@ export function getLegacyDeletedTaskSessionSnapshotPath(
+ }
+ 
+ /**
+- * GLM（唯一 agent provider）的配置目录：~/.zcode/cli。
++ * GLM（唯一 agent provider）的配置目录：{数据根}/cli，即 ~/.zcodium/cli。
+  * Bugfix：GLM 配置改为直接读写新版 zcode-cli 的全局配置目录，不做 workspace 隔离，
+  * 避免同机不同工作区配置漂移。
+  */
+ export function getProviderWorkspaceConfigDir(): string {
+-  return ZCODE_AGENT_RUNTIME.nativeConfigDir
+-    ? join(getDataBaseDir(), ZCODE_AGENT_RUNTIME.nativeConfigDir)
+-    : join(getDataBaseDir(), ".zcode", "cli");
++  return ZCODIUM_AGENT_RUNTIME.nativeConfigDir
++    ? join(getDataBaseDir(), ZCODIUM_AGENT_RUNTIME.nativeConfigDir)
++    : join(getDataBaseDir(), ".zcodium", "cli");
+ }
+ 
+ /**
+- * Copy the .zcode/v2 data directory from one base dir to another.
++ * Copy the .zcodium/v2 data directory from one base dir to another.
+  * Excludes setting.json and its transient atomic-write siblings — bootstrap
+  * state must only live at the default homedir location.
+  */
+ export async function copyDataDirectory(oldBaseDir: string, newBaseDir: string): Promise<void> {
+-  const oldDir = join(oldBaseDir, ZCODE_DATA_ROOT_DIR_NAME, "v2");
+-  const newDir = join(newBaseDir, ZCODE_DATA_ROOT_DIR_NAME, "v2");
++  const oldDir = join(oldBaseDir, ZCODIUM_DATA_ROOT_DIR_NAME, "v2");
++  const newDir = join(newBaseDir, ZCODIUM_DATA_ROOT_DIR_NAME, "v2");
+   await cp(oldDir, newDir, {
+     recursive: true,
+     force: false,
+diff --git a/packages/services/src/project-storage/contract.test.ts b/packages/services/src/project-storage/contract.test.ts
+index da1e9142..cf24eae9 100644
+--- a/packages/services/src/project-storage/contract.test.ts
++++ b/packages/services/src/project-storage/contract.test.ts
+@@ -130,13 +130,24 @@ describe("project-storage migration contract", () => {
+       "0007_initial_workspace_order",
+     ]);
+     expect(
+-      db.prepare("SELECT id,checksum FROM schema_migration WHERE id='0005_projects'").all(),
++      db.prepare("SELECT id,checksum FROM schema_migration WHERE id LIKE '000%' ORDER BY id").all(),
+     ).toEqual([
+       {
+         id: "0005_projects",
+         // 只改 ID；历史 SQL（含注释）仍是原 checksum 输入，不能跟随名称一起改。
+         checksum: "ac00a61c7c45a5ceb3814b1487901372c5580eb6eb8d31bde5bcdfbd1ed0f0da",
+       },
++      {
++        id: "0006_default_workspace_tasks",
++        // ZCodium：0006 的 SQL 里写着官方旧工作区的路径 '*/.zcode/workspace/default'，它是在认官方 ZCode 的旧数据，
++        // 不是本应用的目录名，不能跟着改名。下面三个值是上游已发布的迁移写进用户库里的校验值；任何一条对不上，
++        // 用上游 ZCodium 建过数据的机器升级到本应用后，启动时就会报 sql_failed（2026-12-20 出过这个事故）。
++        checksum: "688bfe3cb7548ffb5ccbade2f5d71c05b14452a2aa32e5ace2e60f313680eaa4",
++      },
++      {
++        id: "0007_initial_workspace_order",
++        checksum: "cac45e440b4b54f588d7611bd1512232e18dda3c87144949568e45251edbcf1b",
++      },
+     ]);
+     expect(
+       db
+@@ -208,6 +219,22 @@ describe("project-storage migration contract", () => {
+     expect(db.prepare("SELECT count(*) AS n FROM projects WHERE name='Repo'").get()?.n).toBe(0);
+   });
+ 
++  it("keeps system conversation tasks of both naming schemes unowned on a remote Source", async () => {
++    // ZCodium：系统对话目录是 ~/.zcodium/workspace/；从官方 ZCode 迁移来的旧任务，根路径仍是 ~/.zcode/workspace/。
++    // 库里存的是绝对路径。按历史任务目录建项目时两种都必须排除，否则系统对话会被建成普通项目。
++    const { db, add, context } = await fixture();
++    add("current", "/home/u/.zcodium/workspace/default");
++    add("legacy", "/home/u/.zcode/workspace/default");
++    add("repo", "/repo");
++    await port.migrate(db, { ...context, hostId: "source-server" });
++    expect(db.prepare("SELECT root_path FROM project_roots ORDER BY root_path").all()).toEqual([
++      { root_path: "/repo" },
++    ]);
++    expect(
++      db.prepare("SELECT task_id FROM tasks WHERE project_id IS NULL ORDER BY task_id").all(),
++    ).toEqual([{ task_id: "current" }, { task_id: "legacy" }]);
++  });
++
+   it("hands off downgrade edits and assigns old new rows once, never reassigning processed NULL", async () => {
+     const { db, add, context } = await fixture(["/work/a"]);
+     add("original", "/work/a");
+diff --git a/packages/services/src/project-storage/migrate-projects.ts b/packages/services/src/project-storage/migrate-projects.ts
+index 23701c4d..950bb05a 100644
+--- a/packages/services/src/project-storage/migrate-projects.ts
++++ b/packages/services/src/project-storage/migrate-projects.ts
+@@ -137,6 +137,8 @@ export function migrateProjects(db: DatabaseSync, context: ProjectMigrationConte
+   // 旧会话全部定为未归类，而远端未归类会话不进侧栏，升级后选原目录只能新建空项目。
+   // 远端项目只经本机入口进入桌面侧栏，按历史任务目录建项目不会复活已移除入口；
+   // 系统对话目录（含 settings 标为 conversation 的目录）与仅剩已删任务的目录除外。
++  // ZCodium 的系统对话目录是 ~/.zcodium/workspace/；从官方 ZCode 迁移过来的旧任务，根路径仍是 ~/.zcode/workspace/，
++  // 库里存的是绝对路径，不会跟着变。两种都要排除，只排除一种就会把另一部分的系统对话建成普通项目。
+   if (remoteOwner && tableExists(db, "tasks")) {
+     const conversations = new Set(
+       (settings?.lastWorkspaceSession ?? []).flatMap((entry) =>
+@@ -146,6 +148,7 @@ export function migrateProjects(db: DatabaseSync, context: ProjectMigrationConte
+     for (const row of db
+       .prepare(
+         `SELECT root_path FROM tasks WHERE host_id=? AND project_id IS NULL AND deleted=0
++          AND replace(root_path, char(92), '/') NOT GLOB '*/.zcodium/workspace/*'
+           AND replace(root_path, char(92), '/') NOT GLOB '*/.zcode/workspace/*'
+           GROUP BY root_path ORDER BY max(updated_at) DESC, root_path`,
+       )
+diff --git a/packages/services/src/storage/adapters/rootsResolver.ts b/packages/services/src/storage/adapters/rootsResolver.ts
+index ac9fceb0..5c5ca437 100644
+--- a/packages/services/src/storage/adapters/rootsResolver.ts
++++ b/packages/services/src/storage/adapters/rootsResolver.ts
+@@ -1,12 +1,14 @@
+ /**
+- * 数据根解析：R1 = 家目录下的 .zcode（永远存在），R2 = 自定义数据存储路径下的 .zcode（仅当设置了且 ≠ 家目录）。
++ * 数据根解析：R1 = 家目录下的 .zcodium（永远存在），R2 = 自定义数据存储路径下的 .zcodium（仅当设置了且 ≠ 家目录）。
++ * Bugfix：以前解析的是 .zcode——那是官方 ZCode 的数据目录，资源管理器会把它的占用当成自己的来展示和清理，
++ * 而 ZCodium 自己的 ~/.zcodium 反而不在其中。
+  * 路径来源由调用方注入（desktop host 传 homedir 与 getDataBaseDir），模块内不读环境变量。
+  */
+ import { join, resolve } from "node:path";
+ import type { RootsResolverPort } from "../app/ports.js";
+ import type { StorageRootSpec } from "@zcode/shared";
+ 
+-export const ZCODE_DATA_DIR_NAME = ".zcode";
++export const ZCODIUM_DATA_DIR_NAME = ".zcodium";
+ 
+ export function resolveStorageRoots(params: {
+   homeDir: string;
+@@ -16,12 +18,12 @@ export function resolveStorageRoots(params: {
+   const dataBase = resolve(params.dataBaseDir);
+   const hasCustomDataBaseDir = dataBase !== home;
+   const roots: StorageRootSpec[] = [
+-    { id: "home", path: join(home, ZCODE_DATA_DIR_NAME), hasCustomDataBaseDir },
++    { id: "home", path: join(home, ZCODIUM_DATA_DIR_NAME), hasCustomDataBaseDir },
+   ];
+   if (hasCustomDataBaseDir) {
+     roots.push({
+       id: "dataBaseDir",
+-      path: join(dataBase, ZCODE_DATA_DIR_NAME),
++      path: join(dataBase, ZCODIUM_DATA_DIR_NAME),
+       hasCustomDataBaseDir,
+     });
+   }
+diff --git a/packages/services/src/zcode-agent/zcodeAgentService.ts b/packages/services/src/zcode-agent/zcodeAgentService.ts
+index f6c12502..6b12bf3f 100644
+--- a/packages/services/src/zcode-agent/zcodeAgentService.ts
++++ b/packages/services/src/zcode-agent/zcodeAgentService.ts
+@@ -51,17 +51,17 @@ import {
+   subagentRuntimeConfigSchema,
+   zcodeSubagentsReadRuntimeConfigParamsSchema,
+   type SubagentRuntimeConfig,
+-  ZCODE_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
++  ZCODIUM_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
+   formatLogPrefix,
+   resolveWorkspaceKey,
+   type TraceId,
+-  ZCODE_AGENT_PROVIDER,
+-  ZCODE_AGENT_PROVIDER_NOT_READY_CODE,
+-  ZCODE_AGENT_PROVIDER_NOT_READY_REASON,
+-  ZCODE_MODEL_REASONING_SEPARATOR,
++  ZCODIUM_AGENT_PROVIDER,
++  ZCODIUM_AGENT_PROVIDER_NOT_READY_CODE,
++  ZCODIUM_AGENT_PROVIDER_NOT_READY_REASON,
++  ZCODIUM_MODEL_REASONING_SEPARATOR,
+   isRemoteWorkspaceIdentity,
+-  ZCODE_PROTOCOL_NAME,
+-  ZCODE_PROTOCOL_VERSION,
++  ZCODIUM_PROTOCOL_NAME,
++  ZCODIUM_PROTOCOL_VERSION,
+   zcodeMcpListResultSchema,
+   zcodePermissionRequestParamsSchema,
+   zcodeBrowserListParamsSchema,
+@@ -175,7 +175,7 @@ import {
+   mergeAutomationMutationToolDenylist,
+   mergeOffPeakMutationToolDenylist,
+ } from "#src/zcode-agent/automationToolPolicy.js";
+-import { ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE } from "./zcodeAgent.js";
++import { ZCODIUM_AGENT_RUNTIME_UNAVAILABLE_CODE } from "./zcodeAgent.js";
+ import type {
+   ZCodeProtocolRequestId,
+   ModelSelection,
+@@ -345,7 +345,7 @@ import {
+   workspaceConfigTopic,
+   workspaceConfigTopicWireCandidateSchema,
+   utf8JsonByteLength,
+-  ZCODE_ATTACHMENT_FAULT_CODES,
++  ZCODIUM_ATTACHMENT_FAULT_CODES,
+   ZCodeAttachmentFaultError,
+   type CommandAck,
+   type ConversationTopicWireCandidate,
+@@ -544,7 +544,7 @@ function savedWorkflowScopeParam(params: ZCodeAgentSavedWorkflowTarget): {
+ }
+ 
+ function ensurePluginManagementWorkspacePath(): string {
+-  const workspacePath = join(getDataBaseDir(), ".zcode", PLUGIN_MANAGEMENT_WORKSPACE_DIR_NAME);
++  const workspacePath = join(getDataBaseDir(), ".zcodium", PLUGIN_MANAGEMENT_WORKSPACE_DIR_NAME);
+   // 插件管理是控制面能力，不能复用可能因真实 workspace 被删而 EPIPE 的会话进程。
+   // 这里给它固定一个内部 cwd；真实 workspace 仍通过协议参数传给 CLI 做 workspace-scope 判定。
+   mkdirSync(workspacePath, { recursive: true });
+@@ -553,7 +553,7 @@ function ensurePluginManagementWorkspacePath(): string {
+ 
+ // NOTE: this counts ONLY the per-session MCP servers passed through the ZCode Protocol
+ // session/create params (the app→protocol channel). It is deliberately independent of the
+-// CLI/bootstrap MCP servers configured in ~/.zcode/cli/config.json (mcp.servers), which the agent
++// CLI/bootstrap MCP servers configured in ~/.zcodium/cli/config.json (mcp.servers), which the agent
+ // runtime connects separately and reports via the `mcp.server.connected`/toolCount events. So a
+ // createSession log line with mcpServerCount:0 is EXPECTED when zcode-cua is a CLI-config MCP server
+ // (e.g. the product Helper broker path injected through the gated bootstrap env): the model still receives those
+@@ -849,7 +849,7 @@ function formatModelSelectionForLog(ref: ModelSelection | undefined): string | n
+ 
+   const base = `${ref.providerId}/${ref.modelId}`;
+   const reasoningLevel = ref.options?.reasoningLevel;
+-  return reasoningLevel ? `${base}${ZCODE_MODEL_REASONING_SEPARATOR}${reasoningLevel}` : base;
++  return reasoningLevel ? `${base}${ZCODIUM_MODEL_REASONING_SEPARATOR}${reasoningLevel}` : base;
+ }
+ 
+ function sessionEventKey(params: ZCodeAgentSessionTarget): string {
+@@ -973,14 +973,14 @@ function requiresProviderRegistryRefresh(commandType: string): boolean {
+ }
+ 
+ function createRuntimeUnavailableError(params: ZCodeAgentWorkspaceTarget): Error & {
+-  code: typeof ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE;
++  code: typeof ZCODIUM_AGENT_RUNTIME_UNAVAILABLE_CODE;
+   workspaceKey: string;
+ } {
+   const error = new Error("ZCode Agent runtime is not running.") as Error & {
+-    code: typeof ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE;
++    code: typeof ZCODIUM_AGENT_RUNTIME_UNAVAILABLE_CODE;
+     workspaceKey: string;
+   };
+-  error.code = ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE;
++  error.code = ZCODIUM_AGENT_RUNTIME_UNAVAILABLE_CODE;
+   error.workspaceKey = resolveWorkspaceKey(params);
+   return error;
+ }
+@@ -1518,7 +1518,7 @@ export function createZCodeAgentService(
+       requestId,
+       scope: pending.request.scope,
+       sessionId: pending.request.sessionId,
+-      timeoutMs: ZCODE_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
++      timeoutMs: ZCODIUM_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
+       workspaceKey: pending.workspaceKey,
+     });
+     void pending.client
+@@ -1526,7 +1526,7 @@ export function createZCodeAgentService(
+         code: -32022,
+         message: "Session runtime preferences request timed out",
+         data: {
+-          timeoutMs: ZCODE_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
++          timeoutMs: ZCODIUM_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
+         },
+       })
+       .catch((error: unknown) => {
+@@ -2529,7 +2529,7 @@ export function createZCodeAgentService(
+             workspace,
+             timeout: setTimeout(
+               () => expireSessionRuntimePreferencesRequest(requestId),
+-              ZCODE_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
++              ZCODIUM_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
+             ),
+             workspaceKey: resolveWorkspaceKey(workspace),
+           });
+@@ -3222,10 +3222,10 @@ export function createZCodeAgentService(
+     snapshot?: ZCodeAgentProviderReadinessSnapshot;
+     workspace: ZCodeAgentWorkspaceTarget;
+   }): Error & {
+-    code: typeof ZCODE_AGENT_PROVIDER_NOT_READY_CODE;
++    code: typeof ZCODIUM_AGENT_PROVIDER_NOT_READY_CODE;
+     data: {
+       providerCount: number;
+-      reason: typeof ZCODE_AGENT_PROVIDER_NOT_READY_REASON;
++      reason: typeof ZCODIUM_AGENT_PROVIDER_NOT_READY_REASON;
+       revision: string | null;
+       workspaceKey: string;
+       workspacePath: string;
+@@ -3233,19 +3233,19 @@ export function createZCodeAgentService(
+   } {
+     const workspaceKey = resolveWorkspaceKey(params.workspace);
+     const error = new Error("当前没有可用的模型供应商和模型，请先登录或配置 API Key。") as Error & {
+-      code: typeof ZCODE_AGENT_PROVIDER_NOT_READY_CODE;
++      code: typeof ZCODIUM_AGENT_PROVIDER_NOT_READY_CODE;
+       data: {
+         providerCount: number;
+-        reason: typeof ZCODE_AGENT_PROVIDER_NOT_READY_REASON;
++        reason: typeof ZCODIUM_AGENT_PROVIDER_NOT_READY_REASON;
+         revision: string | null;
+         workspaceKey: string;
+         workspacePath: string;
+       };
+     };
+-    error.code = ZCODE_AGENT_PROVIDER_NOT_READY_CODE;
++    error.code = ZCODIUM_AGENT_PROVIDER_NOT_READY_CODE;
+     error.data = {
+       providerCount: params.snapshot?.providerCount ?? 0,
+-      reason: ZCODE_AGENT_PROVIDER_NOT_READY_REASON,
++      reason: ZCODIUM_AGENT_PROVIDER_NOT_READY_REASON,
+       revision: params.snapshot?.revision ?? null,
+       workspaceKey,
+       workspacePath: params.workspace.workspacePath,
+@@ -3255,10 +3255,10 @@ export function createZCodeAgentService(
+ 
+   function isProviderNotReadyError(
+     error: unknown,
+-  ): error is Error & { code: typeof ZCODE_AGENT_PROVIDER_NOT_READY_CODE } {
++  ): error is Error & { code: typeof ZCODIUM_AGENT_PROVIDER_NOT_READY_CODE } {
+     return (
+       error instanceof Error &&
+-      (error as { code?: unknown }).code === ZCODE_AGENT_PROVIDER_NOT_READY_CODE
++      (error as { code?: unknown }).code === ZCODIUM_AGENT_PROVIDER_NOT_READY_CODE
+     );
+   }
+ 
+@@ -3517,7 +3517,7 @@ export function createZCodeAgentService(
+   // 就绪的 workspace 级方法，管理面进程正是为这种「不寄居真实项目」的控制面能力准备的，且不会因
+   // 真实 workspace 生命周期被 watchdog 回收；getOrStartReadOnlyClient 反而会把这个合成 workspace
+   // 塞进 activeClientsByWorkspaceKey 并跑一遍交互偏好同步，污染会话 client map。两条路径都在本机，
+-  // homedir() 即用户家目录，全局根 `~/.zcode/workflows/` 因此解析到真实目录。
++  // homedir() 即用户家目录，全局根 `~/.zcodium/workflows/` 因此解析到真实目录。
+   // 远程 runtime（SSH/WSL identity 或带 remoteSessionId）的 home 不是本机，绝不选它当载体。
+   function isLocalActiveWorkspaceClient(workspace: ZCodeAgentWorkspaceTarget): boolean {
+     return (
+@@ -3852,8 +3852,8 @@ export function createZCodeAgentService(
+         return {
+           available: true,
+           workspaceKey,
+-          protocolName: ZCODE_PROTOCOL_NAME,
+-          protocolVersion: ZCODE_PROTOCOL_VERSION,
++          protocolName: ZCODIUM_PROTOCOL_NAME,
++          protocolVersion: ZCODIUM_PROTOCOL_VERSION,
+           transportKind: client.transportKind === "websocket" ? "websocket" : "stdio",
+         };
+       } catch (error) {
+@@ -3873,10 +3873,10 @@ export function createZCodeAgentService(
+         return {
+           available: false,
+           workspaceKey,
+-          protocolName: ZCODE_PROTOCOL_NAME,
+-          protocolVersion: ZCODE_PROTOCOL_VERSION,
++          protocolName: ZCODIUM_PROTOCOL_NAME,
++          protocolVersion: ZCODIUM_PROTOCOL_VERSION,
+           reason: error instanceof Error ? error.message : String(error),
+-          ...(providerNotReady ? { reasonCode: ZCODE_AGENT_PROVIDER_NOT_READY_REASON } : {}),
++          ...(providerNotReady ? { reasonCode: ZCODIUM_AGENT_PROVIDER_NOT_READY_REASON } : {}),
+         };
+       }
+     },
+@@ -4905,7 +4905,7 @@ export function createZCodeAgentService(
+           }
+           return {
+             pid: runtime.pid,
+-            provider: ZCODE_AGENT_PROVIDER,
++            provider: ZCODIUM_AGENT_PROVIDER,
+             workspacePath: runtime.workspacePath,
+             ...(runtime.lane ? { lane: runtime.lane } : {}),
+             children,
+@@ -6284,7 +6284,7 @@ export function createZCodeAgentService(
+     async conversationAttachmentReadV4(params: ZCodeAgentConversationAttachmentReadParams) {
+       if (!readTrustedZCodeAgentV4Connection(params)) {
+         throw new ZCodeAttachmentFaultError(
+-          ZCODE_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted,
++          ZCODIUM_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted,
+         );
+       }
+       const wireParams = v4ConversationAttachmentReadParamsSchema.parse({
+@@ -6306,7 +6306,7 @@ export function createZCodeAgentService(
+     async conversationAttachmentStatV4(params: ZCodeAgentConversationAttachmentStatParams) {
+       if (!readTrustedZCodeAgentV4Connection(params)) {
+         throw new ZCodeAttachmentFaultError(
+-          ZCODE_ATTACHMENT_FAULT_CODES.shareStatConnectionUntrusted,
++          ZCODIUM_ATTACHMENT_FAULT_CODES.shareStatConnectionUntrusted,
+         );
+       }
+       const wireParams = v4ConversationAttachmentStatParamsSchema.parse({
+@@ -6514,7 +6514,7 @@ export function createZCodeAgentService(
+         if (
+           error instanceof Error &&
+           "code" in error &&
+-          error.code === ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE
++          error.code === ZCODIUM_AGENT_RUNTIME_UNAVAILABLE_CODE
+         ) {
+           return { kind: "unavailable", workId: params.workId };
+         }
+diff --git a/packages/services/test/zcodiumNamespace.test.ts b/packages/services/test/zcodiumNamespace.test.ts
+new file mode 100644
+index 00000000..9f05f4ce
+--- /dev/null
++++ b/packages/services/test/zcodiumNamespace.test.ts
+@@ -0,0 +1,63 @@
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, expect, it, vi } from "vitest";
++
++// ZCodium 与官方 ZCode 在系统里必须是两个互不相干的东西：用户级目录全部用 .zcodium，
++// 既不读、也不写官方的 ~/.zcode。
++
++const tempDirs: string[] = [];
++
++function makeTempHome(): string {
++  const dir = mkdtempSync(join(tmpdir(), "zcodium-namespace-"));
++  tempDirs.push(dir);
++  return dir;
++}
++
++function writeCliConfig(home: string, root: ".zcode" | ".zcodium"): void {
++  mkdirSync(join(home, root, "cli"), { recursive: true });
++  writeFileSync(
++    join(home, root, "cli", "config.json"),
++    JSON.stringify({ mcp: { servers: { "computer-use": { command: "zcode-cua" } } } }),
++  );
++}
++
++afterEach(() => {
++  while (tempDirs.length) rmSync(tempDirs.pop()!, { recursive: true, force: true });
++  delete process.env.ZCODIUM_DATA_BASE_DIR;
++  vi.resetModules();
++});
++
++it("资源管理器的数据根是 .zcodium，不会把官方 ZCode 的 ~/.zcode 当成自己的来清理", async () => {
++  const { resolveStorageRoots } = await import("../src/storage/adapters/rootsResolver.js");
++
++  expect(
++    resolveStorageRoots({ homeDir: "/home/u", dataBaseDir: "/home/u" }).map((r) => r.path),
++  ).toEqual(["/home/u/.zcodium"]);
++  expect(
++    resolveStorageRoots({ homeDir: "/home/u", dataBaseDir: "/data" }).map((r) => r.path),
++  ).toEqual(["/home/u/.zcodium", "/data/.zcodium"]);
++});
++
++it("数据根、应用配置、Agent 全局配置都在 {数据基目录}/.zcodium 下", async () => {
++  process.env.ZCODIUM_DATA_BASE_DIR = "/home/u/zcodium-data";
++  const paths = await import("../src/paths.js");
++
++  expect(paths.getZCodeDataRootDir()).toBe(join("/home/u/zcodium-data", ".zcodium"));
++  expect(paths.getAppConfigDir()).toBe(join("/home/u/zcodium-data", ".zcodium", "v2"));
++  expect(paths.getProviderWorkspaceConfigDir()).toBe(
++    join("/home/u/zcodium-data", ".zcodium", "cli"),
++  );
++});
++
++it("全局 CLI 配置只读 ~/.zcodium/cli/config.json，不读官方 ZCode 的 ~/.zcode/cli/config.json", async () => {
++  const home = makeTempHome();
++  writeCliConfig(home, ".zcode");
++  const { hasGlobalCliZCodeCuaServer } = await import("../src/node.js");
++
++  // 官方 ZCode 的配置里声明了 computer-use 服务；ZCodium 看不到它。
++  expect(hasGlobalCliZCodeCuaServer({ HOME: home })).toBe(false);
++
++  writeCliConfig(home, ".zcodium");
++  expect(hasGlobalCliZCodeCuaServer({ HOME: home })).toBe(true);
++});
+diff --git a/packages/shared/src/env-names.ts b/packages/shared/src/env-names.ts
+index a50e89af..84b7ceac 100644
+--- a/packages/shared/src/env-names.ts
++++ b/packages/shared/src/env-names.ts
+@@ -1,69 +1,29 @@
+ /**
+- * P1a 对外契约环境变量改名（ZCODE_ → ZCODIUM_）的兼容层。
++ * 对外契约环境变量的统一读写入口（用户 / CI / 文档 / 安装器会设置的 ZCODIUM_* 变量）。
+  *
+- * 名单见 docs/specs/p1a-external-env-renames.md；仅覆盖用户/CI/文档/安装器
+- * 真实会设置的对外变量。进程间内部传递的其余 ~330 个 ZCODE_* 变量不在本
+- * 兼容层内（P2 转独立维护时处理）。
++ * Bugfix：这里以前是“ZCODE_ 旧名 → ZCODIUM_ 新名”的兼容层：读不到新名就退回读旧名，写的时候新旧两个
++ * 名字都写（当时的名单见 docs/specs/p1a-external-env-renames.md）。ZCodium 与官方 ZCode 是系统里完全
++ * 不同的两个产品，环境变量名不能有任何重叠——从官方 ZCode 派生出来的环境里启动时，旧名兜底会读到官方
++ * 那一份的值，双写又会反过来改写官方的变量。现在全部变量只用 ZCODIUM_* 一个名字：不读也不写 ZCODE_*。
+  */
+ 
+-/** 读改名变量：ZCODIUM_ 新名优先，旧 ZCODE_ 名兜底（弃用兼容期）。 */
++/** 读一个对外环境变量：去掉首尾空白；未设置或空串一律视同未设置。 */
+ export function readExternalEnvVar(
+   env: Record<string, string | undefined>,
+-  legacyName: string,
++  name: string,
+ ): string | undefined {
+-  const newName = (RENAMED_EXTERNAL_ENV_KEYS as Record<string, string | undefined>)[legacyName];
+-  if (!newName) return env[legacyName]?.trim() || undefined;
+-  const newValue = env[newName]?.trim();
+-  if (newValue) return newValue;
+-  const legacyValue = env[legacyName]?.trim();
+-  if (legacyValue) {
+-    emitLegacyEnvDeprecation(legacyName, newName);
+-    return legacyValue;
+-  }
+-  return undefined;
++  return env[name]?.trim() || undefined;
+ }
+ 
+-/** 新名 + 旧名双写：覆盖新旧二进制混布（如 SSH 远端旧 agent 仍读旧名）。 */
++/** 写一个对外环境变量：value 为 undefined 表示删除。只动这一项，不触碰任何其它变量名。 */
+ export function writeExternalEnvVar(
+   env: Record<string, string | undefined>,
+-  legacyName: string,
++  name: string,
+   value: string | undefined,
+ ): void {
+-  const newName = (RENAMED_EXTERNAL_ENV_KEYS as Record<string, string | undefined>)[legacyName];
+   if (value === undefined) {
+-    if (newName) delete env[newName];
+-    delete env[legacyName];
++    delete env[name];
+     return;
+   }
+-  if (newName) env[newName] = value;
+-  env[legacyName] = value;
++  env[name] = value;
+ }
+-
+-const warnedLegacyEnvKeys = new Set<string>();
+-
+-export function emitLegacyEnvDeprecation(legacyName: string, newName: string): void {
+-  if (warnedLegacyEnvKeys.has(legacyName)) return;
+-  warnedLegacyEnvKeys.add(legacyName);
+-  // 无统一 logger 可用的早期路径（bootstrap 前）也允许输出；进程级去重。
+-  console.warn(`[env] 环境变量 ${legacyName} 已更名为 ${newName}，旧名本版本仍兼容，请尽快迁移`);
+-}
+-
+-export const RENAMED_EXTERNAL_ENV_KEYS = {
+-  ZCODE_DATA_BASE_DIR: "ZCODIUM_DATA_BASE_DIR",
+-  ZCODE_BASE_URL: "ZCODIUM_BASE_URL",
+-  ZCODE_CDN_BASE_URL: "ZCODIUM_CDN_BASE_URL",
+-  ZCODE_DEPS_BASE_URL: "ZCODIUM_DEPS_BASE_URL",
+-  ZCODE_DIST_BASE_URL: "ZCODIUM_DIST_BASE_URL",
+-  ZCODE_REMOTE_ASSET_CDN_BASE_URL: "ZCODIUM_REMOTE_ASSET_CDN_BASE_URL",
+-  ZCODE_CONVERSATION_SHARE_WEB_URL: "ZCODIUM_CONVERSATION_SHARE_WEB_URL",
+-  ZCODE_BUILTIN_PROVIDER_CONFIG_FILE: "ZCODIUM_BUILTIN_PROVIDER_CONFIG_FILE",
+-  ZCODE_PERSONAL_PROVIDER_CONFIG_FILE: "ZCODIUM_PERSONAL_PROVIDER_CONFIG_FILE",
+-  ZCODE_STORAGE_DIR: "ZCODIUM_STORAGE_DIR",
+-  ZCODE_SERVER_WORKSPACE: "ZCODIUM_SERVER_WORKSPACE",
+-  ZCODE_SERVER_AUTH_TOKEN: "ZCODIUM_SERVER_AUTH_TOKEN",
+-  ZCODE_PROJECT_DIR: "ZCODIUM_PROJECT_DIR",
+-  ZCODE_DIST_HOME: "ZCODIUM_DIST_HOME",
+-  ZCODE_DIST_BIN_DIR: "ZCODIUM_DIST_BIN_DIR",
+-  ZCODE_PLUGIN_ROOT: "ZCODIUM_PLUGIN_ROOT",
+-  ZCODE_PLUGIN_DATA: "ZCODIUM_PLUGIN_DATA",
+-} as const;
+diff --git a/packages/shared/src/intranetDefaults.ts b/packages/shared/src/intranetDefaults.ts
+index 8022f67d..529d223f 100644
+--- a/packages/shared/src/intranetDefaults.ts
++++ b/packages/shared/src/intranetDefaults.ts
+@@ -1,7 +1,6 @@
+ export const DEFAULT_INTRANET_MACHINE_HOST = "";
+ type IntranetEnv = {
+   INTRANET_MACHINE_HOST?: string;
+-  ZCODE_DEPS_BASE_URL?: string;
+   ZCODIUM_DEPS_BASE_URL?: string;
+ };
+ 
+@@ -31,7 +30,7 @@ export const INTRANET_PROBE_SERVICE_URL = INTRANET_MACHINE_HOST
+   : "";
+ 
+ export function resolveIntranetDepsBaseUrl(env: IntranetEnv = readProcessEnv()) {
+-  const depsBaseUrl = env.ZCODIUM_DEPS_BASE_URL?.trim() || env.ZCODE_DEPS_BASE_URL?.trim();
++  const depsBaseUrl = env.ZCODIUM_DEPS_BASE_URL?.trim();
+   if (depsBaseUrl) {
+     return depsBaseUrl.replace(/\/+$/, "");
+   }
+@@ -39,7 +38,7 @@ export function resolveIntranetDepsBaseUrl(env: IntranetEnv = readProcessEnv())
+   const host = resolveIntranetMachineHost(env);
+   if (!host)
+     throw new Error(
+-      "Configure ZCODE_DEPS_BASE_URL or INTRANET_MACHINE_HOST in .env before downloading internal dependencies",
++      "Configure ZCODIUM_DEPS_BASE_URL or INTRANET_MACHINE_HOST in .env before downloading internal dependencies",
+     );
+   return `http://${host}:${INTRANET_ASSET_SERVICE_PORT}/zcode/deps`;
+ }
+diff --git a/packages/shared/src/platform.ts b/packages/shared/src/platform.ts
+index a4701f63..135a338d 100644
+--- a/packages/shared/src/platform.ts
++++ b/packages/shared/src/platform.ts
+@@ -775,7 +775,7 @@ export interface IPlatformService {
+   createLocalMediaPreviewUrl?(path: string): string;
+ 
+   /**
+-   * 在宿主 ~/.zcode 临时目录创建文本附件文件。
++   * 在宿主 ~/.zcodium 临时目录创建文本附件文件。
+    * 手机远控必须通过 shared-host/platform proxy 写到桌面宿主，避免大文本进入 prompt payload。
+    */
+   createTempTextAttachment?(
+@@ -938,7 +938,7 @@ export interface IPlatformService {
+    */
+   onPaymentCallback(callback: (url: string) => void): () => void;
+ 
+-  /** 注册 `zcode://share/import?code=...` 导入意图。 */
++  /** 注册 `zcodium://share/import?code=...` 导入意图。 */
+   onShareImport?(callback: (payload: { shareCode: string }) => void): () => void;
+ 
+   /** 通知 main process renderer 已就绪，触发缓存的冷启动 deep link 转发 */
+@@ -1111,7 +1111,7 @@ export interface IPlatformService {
+   /** 注册用户点击系统通知后跳转到对应任务的回调，返回 disposer */
+   onTaskNotificationClick(handler: (taskId: string) => void): () => void;
+ 
+-  /** 导出日志：打包 ~/.zcode/v2 及外部 agent 日志为 zip 并在系统文件浏览器中显示 */
++  /** 导出日志：打包 ~/.zcodium/v2 及外部 agent 日志为 zip 并在系统文件浏览器中显示 */
+   exportLogs(): Promise<{ success: boolean; path?: string; error?: string }>;
+ 
+   /** 截取当前窗口，用于错误反馈携带现场画面；Web fallback 可返回 null */
+diff --git a/packages/shared/test/env-names.test.ts b/packages/shared/test/env-names.test.ts
+index 332f7a65..47cba2e3 100644
+--- a/packages/shared/test/env-names.test.ts
++++ b/packages/shared/test/env-names.test.ts
+@@ -2,29 +2,28 @@ import assert from "node:assert/strict";
+ import { test } from "vitest";
+ import { readExternalEnvVar, writeExternalEnvVar } from "../src/env-names.js";
+ 
+-test("读：新名 ZCODIUM_ 优先，旧名 ZCODE_ 兜底", () => {
+-  const both = { ZCODIUM_DATA_BASE_DIR: "/new", ZCODE_DATA_BASE_DIR: "/legacy" };
+-  assert.equal(readExternalEnvVar(both, "ZCODE_DATA_BASE_DIR"), "/new");
+-
+-  const onlyLegacy = { ZCODE_DATA_BASE_DIR: "/legacy" };
+-  assert.equal(readExternalEnvVar(onlyLegacy, "ZCODE_DATA_BASE_DIR"), "/legacy");
+-
+-  const none = {};
+-  assert.equal(readExternalEnvVar(none, "ZCODE_DATA_BASE_DIR"), undefined);
++test("读：只认给定的名字，去首尾空白，空串视同未设置", () => {
++  assert.equal(
++    readExternalEnvVar({ ZCODIUM_DATA_BASE_DIR: "  /data  " }, "ZCODIUM_DATA_BASE_DIR"),
++    "/data",
++  );
++  assert.equal(
++    readExternalEnvVar({ ZCODIUM_DATA_BASE_DIR: "   " }, "ZCODIUM_DATA_BASE_DIR"),
++    undefined,
++  );
++  assert.equal(readExternalEnvVar({}, "ZCODIUM_DATA_BASE_DIR"), undefined);
+ });
+ 
+-test("写：新名 + 旧名双写；undefined 双删", () => {
+-  const env: Record<string, string | undefined> = {};
+-  writeExternalEnvVar(env, "ZCODE_DATA_BASE_DIR", "/isolated");
+-  assert.equal(env.ZCODIUM_DATA_BASE_DIR, "/isolated");
+-  assert.equal(env.ZCODE_DATA_BASE_DIR, "/isolated");
++test("读写都不再触碰 ZCODE_ 旧名", () => {
++  // 官方 ZCode 的变量可能就存在于当前环境里（例如从它的终端里启动）；ZCodium 既不读它，也不改写它。
++  const env: Record<string, string | undefined> = { ZCODE_DATA_BASE_DIR: "/official" };
++  assert.equal(readExternalEnvVar(env, "ZCODIUM_DATA_BASE_DIR"), undefined);
+ 
+-  writeExternalEnvVar(env, "ZCODE_DATA_BASE_DIR", undefined);
+-  assert.equal(env.ZCODIUM_DATA_BASE_DIR, undefined);
+-  assert.equal(env.ZCODE_DATA_BASE_DIR, undefined);
+-});
++  writeExternalEnvVar(env, "ZCODIUM_DATA_BASE_DIR", "/zcodium");
++  assert.equal(env.ZCODIUM_DATA_BASE_DIR, "/zcodium");
++  assert.equal(env.ZCODE_DATA_BASE_DIR, "/official");
+ 
+-test("不在改名名单的变量原样直读", () => {
+-  const env = { ZCODE_INTERNAL_ONLY: "/x" };
+-  assert.equal(readExternalEnvVar(env, "ZCODE_INTERNAL_ONLY"), "/x");
++  writeExternalEnvVar(env, "ZCODIUM_DATA_BASE_DIR", undefined);
++  assert.equal(env.ZCODIUM_DATA_BASE_DIR, undefined);
++  assert.equal(env.ZCODE_DATA_BASE_DIR, "/official");
+ });
+diff --git a/packages/ui/test/windowsFileLinkEscapeRemarkPlugin.test.ts b/packages/ui/test/windowsFileLinkEscapeRemarkPlugin.test.ts
+index f7238b4a..e865ff26 100644
+--- a/packages/ui/test/windowsFileLinkEscapeRemarkPlugin.test.ts
++++ b/packages/ui/test/windowsFileLinkEscapeRemarkPlugin.test.ts
+@@ -30,19 +30,19 @@ function collectUrls(markdown: string): string[] {
+ 
+ describe("windowsFileLinkEscapeRemarkPlugin", () => {
+   it("restores the backslash CommonMark ate before a dot-prefixed directory", () => {
+-    // 现场：PowerShell 兜底截图落在 .zcode 下，`\.` 被当作标点转义吃掉，
+-    // 预览请求 C:/Users/dev.zcode/... 直接 ENOENT。
++    // 现场：PowerShell 兜底截图落在 .zcodium 下，`\.` 被当作标点转义吃掉，
++    // 预览请求 C:/Users/dev.zcodium/... 直接 ENOENT。
+     expect(
+       collectUrls(
+-        String.raw`[screenshot.png](C:\Users\dev\.zcode\workspace\default\screenshot.png)`,
++        String.raw`[screenshot.png](C:\Users\dev\.zcodium\workspace\default\screenshot.png)`,
+       ),
+-    ).toEqual([String.raw`C:\Users\dev\.zcode\workspace\default\screenshot.png`]);
++    ).toEqual([String.raw`C:\Users\dev\.zcodium\workspace\default\screenshot.png`]);
+   });
+ 
+   it("restores image destinations the same way as links", () => {
+     expect(
+-      collectUrls(String.raw`![shot](C:\Users\dev\.zcode\workspace\default\shot.png)`),
+-    ).toEqual([String.raw`C:\Users\dev\.zcode\workspace\default\shot.png`]);
++      collectUrls(String.raw`![shot](C:\Users\dev\.zcodium\workspace\default\shot.png)`),
++    ).toEqual([String.raw`C:\Users\dev\.zcodium\workspace\default\shot.png`]);
+   });
+ 
+   it("restores UNC destinations whose leading pair collapsed to one backslash", () => {
+@@ -58,8 +58,8 @@ describe("windowsFileLinkEscapeRemarkPlugin", () => {
+   });
+ 
+   it("restores forward-slash drive paths that still contain an escaped punctuation", () => {
+-    expect(collectUrls(String.raw`[shot](C:/Users/dev/\.zcode/shot.png)`)).toEqual([
+-      String.raw`C:/Users/dev/\.zcode/shot.png`,
++    expect(collectUrls(String.raw`[shot](C:/Users/dev/\.zcodium/shot.png)`)).toEqual([
++      String.raw`C:/Users/dev/\.zcodium/shot.png`,
+     ]);
+   });
+ 
+@@ -75,14 +75,14 @@ describe("windowsFileLinkEscapeRemarkPlugin", () => {
+ 
+   it("skips destinations carrying a title rather than guessing where it starts", () => {
+     // fail closed：title 语法一旦参与切片就可能把引号算进路径，宁可不还原。
+-    expect(collectUrls(String.raw`[shot](C:\Users\dev\.zcode\a.png "标题")`)).toEqual([
+-      String.raw`C:\Users\dev.zcode\a.png`,
++    expect(collectUrls(String.raw`[shot](C:\Users\dev\.zcodium\a.png "标题")`)).toEqual([
++      String.raw`C:\Users\dev.zcodium\a.png`,
+     ]);
+   });
+ 
+   it("skips angle-bracket destinations", () => {
+-    expect(collectUrls(String.raw`[shot](<C:\Users\dev\.zcode\a.png>)`)).toEqual([
+-      String.raw`C:\Users\dev.zcode\a.png`,
++    expect(collectUrls(String.raw`[shot](<C:\Users\dev\.zcodium\a.png>)`)).toEqual([
++      String.raw`C:\Users\dev.zcodium\a.png`,
+     ]);
+   });
+ 
+@@ -91,16 +91,16 @@ describe("windowsFileLinkEscapeRemarkPlugin", () => {
+     const markdown = [
+       String.raw`[shot][ref]`,
+       "",
+-      String.raw`[ref]: C:\Users\dev\.zcode\a.png`,
++      String.raw`[ref]: C:\Users\dev\.zcodium\a.png`,
+     ].join("\n");
+ 
+-    expect(collectUrls(markdown)).toEqual([String.raw`C:\Users\dev\.zcode\a.png`]);
++    expect(collectUrls(markdown)).toEqual([String.raw`C:\Users\dev\.zcodium\a.png`]);
+   });
+ 
+   it("keeps the parsed url when the raw slice does not round-trip", () => {
+     // 实体引用会在解析期被解开，反转义等式不成立 → 放弃还原。
+-    expect(collectUrls(String.raw`[shot](C:\Users\a&amp;b\.zcode\a.png)`)).toEqual([
+-      String.raw`C:\Users\a&b.zcode\a.png`,
++    expect(collectUrls(String.raw`[shot](C:\Users\a&amp;b\.zcodium\a.png)`)).toEqual([
++      String.raw`C:\Users\a&b.zcodium\a.png`,
+     ]);
+   });
+ });
